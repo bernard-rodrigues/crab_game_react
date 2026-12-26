@@ -78,3 +78,26 @@
         }
     }
 }
+
+@keyframes winningPulse {
+    0%, 100% {
+        transform: scale(0.88);
+        filter: brightness(118%) saturate(125%);
+    }
+    50% {
+        transform: scale(0.96);
+        filter: brightness(135%) saturate(145%);
+    }
+}
+
+@keyframes winningSquarePulse {
+    0%, 100% {
+        opacity: 0.45;
+        transform: scale(0.88);
+    }
+    50% {
+        opacity: 0.75;
+        transform: scale(0.94);
+    }
+}
+
