@@ -1,4 +1,5 @@
 import type { CrabObject } from "../types/types";
+import { getAvailableSquares } from "../game/moves";
 
 interface Move {
     crabId: string;
@@ -26,71 +27,232 @@ export class CrabMinimaxAI {
         BLOCK_THREE: 400,
         TWO_IN_ROW: 50,
         BLOCK_TWO: 25,
-        MOBILITY: 15
+        MOBILITY: 5
     };
 
     /**
      * Função principal que retorna o melhor movimento para a IA
      * Agora com verificação prioritária de vitórias imediatas
      */
-    public getBestMove(crabs: CrabObject[], aiPlayer: number, maxDepth: number): Move | null {
+    public getBestMove(
+        crabs: CrabObject[],
+        aiPlayer: number,
+        level: number,
+        random: () => number = Math.random
+    ): Move | null {
+        // Níveis pensados para humanos, não para IA vs IA. Além da
+        // profundidade, cada nível tem uma chance de não ver a vitória,
+        // não bloquear e jogar um lance distraído. O Expert usa a mesma
+        // profundidade do Hard, só erra menos.
+        const profiles = {
+            2: { depth: 2, takeWin: 0.85, blockWin: 0.65, distracted: 0.10, candidates: 4, temperature: 120 },
+            3: { depth: 3, takeWin: 0.92, blockWin: 0.80, distracted: 0.05, candidates: 3, temperature: 80 },
+            4: { depth: 3, takeWin: 0.97, blockWin: 0.95, distracted: 0.025, candidates: 2, temperature: 40 },
+        } as const;
+        const profile = profiles[Math.min(Math.max(level, 2), 4) as 2 | 3 | 4];
+
+        if (level <= 1) {
+            return this.getEasyMove(crabs, aiPlayer, random);
+        }
+
         // Primeiro, verifica se há uma vitória imediata disponível
         const possibleMoves = this.getAllPossibleMoves(crabs, aiPlayer);
         
         for (const move of possibleMoves) {
             const testState = this.applyMove({ crabs, currentPlayer: aiPlayer }, move);
             if (this.checkWinner(testState.crabs) === aiPlayer) {
-                return move; // Joga imediatamente se pode ganhar
+                if (random() < profile.takeWin) return move;
+                break;
             }
         }
         
-        // Se não há vitória imediata, verifica se precisa bloquear o oponente
+        // Se o oponente ameaça vencer no próximo lance, procura qualquer
+        // movimento que elimine todas as vitórias imediatas dele. Bloquear
+        // nem sempre é ocupar a casa de destino: mover a peça que serve de
+        // apoio ou entrar no caminho do deslizamento também pode funcionar.
         const opponent = aiPlayer === 1 ? 2 : 1;
-        const opponentMoves = this.getAllPossibleMoves(crabs, opponent);
-        
-        for (const move of opponentMoves) {
-            const testState = this.applyMove({ crabs, currentPlayer: opponent }, move);
-            if (this.checkWinner(testState.crabs) === opponent) {
-                // Procura um movimento nosso que bloqueie essa posição
-                const blockingMoves = possibleMoves.filter(ourMove => 
-                    ourMove.toX === move.toX && ourMove.toY === move.toY
+        const opponentHasWinningMove = this.getAllPossibleMoves(crabs, opponent).some(move =>
+            this.checkWinner(this.applyMove({ crabs, currentPlayer: opponent }, move).crabs) === opponent
+        );
+
+        if (opponentHasWinningMove) {
+            const blockingMoves = possibleMoves.filter(move => {
+                const nextCrabs = this.applyMove({ crabs, currentPlayer: aiPlayer }, move).crabs;
+                return !this.getAllPossibleMoves(nextCrabs, opponent).some(opponentMove =>
+                    this.checkWinner(
+                        this.applyMove({ crabs: nextCrabs, currentPlayer: opponent }, opponentMove).crabs
+                    ) === opponent
                 );
-                if (blockingMoves.length > 0) {
-                    return blockingMoves[0];
-                }
+            });
+
+            if (blockingMoves.length > 0 && random() < profile.blockWin) {
+                return blockingMoves.reduce((best, move) => {
+                    const bestScore = this.evaluatePosition(
+                        this.applyMove({ crabs, currentPlayer: aiPlayer }, best).crabs,
+                        aiPlayer,
+                        opponent
+                    );
+                    const moveScore = this.evaluatePosition(
+                        this.applyMove({ crabs, currentPlayer: aiPlayer }, move).crabs,
+                        aiPlayer,
+                        opponent
+                    );
+                    return moveScore > bestScore ? move : best;
+                });
             }
         }
         
-        // Se não há jogadas críticas, usa o algoritmo Minimax normal
-        const gameState: GameState = { crabs: [...crabs], currentPlayer: aiPlayer };
-        const result = this.minimax(gameState, maxDepth, -Infinity, Infinity, true);
-        return result.move;
+        // Lance distraído: qualquer movimento legal, sem olhar a posição.
+        if (random() < profile.distracted) {
+            return possibleMoves[Math.floor(random() * possibleMoves.length)];
+        }
+
+        // Se não há jogadas críticas, usa o algoritmo Minimax normal.
+        // Pontuar os lances da raiz permite escolher, ocasionalmente,
+        // uma jogada boa em vez da melhor, conforme o nível.
+        const scoredMoves = possibleMoves
+            .map(move => {
+                const nextState = this.applyMove({ crabs, currentPlayer: aiPlayer }, move);
+                return {
+                    move,
+                    score: this.minimax(
+                        nextState,
+                        aiPlayer,
+                        profile.depth - 1,
+                        -Infinity,
+                        Infinity
+                    ).score,
+                };
+            })
+            .sort((a, b) => b.score - a.score);
+
+        const candidates = scoredMoves.slice(0, profile.candidates);
+        const bestScore = candidates[0].score;
+        const weights = candidates.map(({ score }) =>
+            Math.exp((Math.max(score, bestScore - 600) - bestScore) / profile.temperature)
+        );
+        const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+        let draw = random() * totalWeight;
+
+        for (let i = 0; i < candidates.length; i++) {
+            draw -= weights[i];
+            if (draw <= 0) return candidates[i].move;
+        }
+
+        return candidates[0].move;
+    }
+
+    private getEasyMove(
+        crabs: CrabObject[],
+        aiPlayer: number,
+        random: () => number
+    ): Move | null {
+        const possibleMoves = this.getAllPossibleMoves(crabs, aiPlayer);
+        if (possibleMoves.length === 0) return null;
+
+        const opponent = aiPlayer === 1 ? 2 : 1;
+        const winningMoves = possibleMoves.filter(move =>
+            this.checkWinner(
+                this.applyMove({ crabs, currentPlayer: aiPlayer }, move).crabs
+            ) === aiPlayer
+        );
+
+        // Vê a vitória na maioria das vezes, mas pode deixar passar.
+        if (winningMoves.length > 0 && random() < 0.75) {
+            return winningMoves[Math.floor(random() * winningMoves.length)];
+        }
+
+        const opponentHasWinningMove = this.getAllPossibleMoves(crabs, opponent).some(move =>
+            this.checkWinner(
+                this.applyMove({ crabs, currentPlayer: opponent }, move).crabs
+            ) === opponent
+        );
+
+        if (opponentHasWinningMove && random() < 0.55) {
+            const blockingMoves = possibleMoves.filter(move => {
+                const nextCrabs = this.applyMove({ crabs, currentPlayer: aiPlayer }, move).crabs;
+                return !this.getAllPossibleMoves(nextCrabs, opponent).some(opponentMove =>
+                    this.checkWinner(
+                        this.applyMove({ crabs: nextCrabs, currentPlayer: opponent }, opponentMove).crabs
+                    ) === opponent
+                );
+            });
+
+            if (blockingMoves.length > 0) {
+                return blockingMoves[Math.floor(random() * blockingMoves.length)];
+            }
+        }
+
+        // De vez em quando simplesmente joga qualquer movimento legal,
+        // como alguém distraído aprendendo o jogo.
+        if (random() < 0.15) {
+            return possibleMoves[Math.floor(random() * possibleMoves.length)];
+        }
+
+        // Fora dos lances críticos, pontua só a posição resultante e
+        // sorteia entre as jogadas razoáveis. Limitar a pontuação evita
+        // que ameaças imediatas dominem todas as escolhas do Easy; a
+        // temperatura alta evita aquela sensação de CPU sempre
+        // escolhendo a linha mais agressiva.
+        const scoredMoves = possibleMoves
+            .map(move => {
+                const rawScore = this.evaluatePosition(
+                    this.applyMove({ crabs, currentPlayer: aiPlayer }, move).crabs,
+                    aiPlayer,
+                    opponent
+                );
+                return {
+                    move,
+                    score: Math.sign(rawScore) * Math.min(Math.abs(rawScore), 350),
+                };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 8);
+
+        const bestScore = scoredMoves[0].score;
+        const weights = scoredMoves.map(({ score }) =>
+            Math.exp((score - bestScore) / 220)
+        );
+        const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+        let draw = random() * totalWeight;
+
+        for (let i = 0; i < scoredMoves.length; i++) {
+            draw -= weights[i];
+            if (draw <= 0) return scoredMoves[i].move;
+        }
+
+        return scoredMoves[0].move;
     }
 
     /**
      * Algoritmo Minimax com poda Alfa-Beta
      */
     private minimax(
-        gameState: GameState, 
-        depth: number, 
-        alpha: number, 
-        beta: number, 
-        maximizingPlayer: boolean
+        gameState: GameState,
+        aiPlayer: number,
+        depth: number,
+        alpha: number,
+        beta: number
     ): { score: number; move: Move | null } {
-        
-        // Condições de parada
+        // Toda pontuação é sempre da perspectiva da IA: positivo é bom
+        // para ela, negativo é bom para o oponente. O jogador da vez só
+        // decide se este nó maximiza ou minimiza.
         const winner = this.checkWinner(gameState.crabs);
         if (winner !== 0) {
-            return { 
-                score: winner === gameState.currentPlayer ? this.WEIGHTS.WIN : -this.WEIGHTS.WIN, 
-                move: null 
+            return {
+                // Somar a profundidade restante faz a IA preferir vencer
+                // mais cedo e adiar uma derrota inevitável.
+                score: winner === aiPlayer
+                    ? this.WEIGHTS.WIN + depth
+                    : -(this.WEIGHTS.WIN + depth),
+                move: null
             };
         }
-        
+
         if (depth === 0) {
-            return { 
-                score: this.evaluatePosition(gameState.crabs, gameState.currentPlayer), 
-                move: null 
+            return {
+                score: this.evaluatePosition(gameState.crabs, aiPlayer, gameState.currentPlayer),
+                move: null
             };
         }
 
@@ -102,12 +264,12 @@ export class CrabMinimaxAI {
 
         let bestMove: Move | null = null;
 
-        if (maximizingPlayer) {
+        if (gameState.currentPlayer === aiPlayer) {
             let maxScore = -Infinity;
             
             for (const move of possibleMoves) {
                 const newGameState = this.applyMove(gameState, move);
-                const result = this.minimax(newGameState, depth - 1, alpha, beta, false);
+                const result = this.minimax(newGameState, aiPlayer, depth - 1, alpha, beta);
                 
                 if (result.score > maxScore) {
                     maxScore = result.score;
@@ -126,7 +288,7 @@ export class CrabMinimaxAI {
             
             for (const move of possibleMoves) {
                 const newGameState = this.applyMove(gameState, move);
-                const result = this.minimax(newGameState, depth - 1, alpha, beta, true);
+                const result = this.minimax(newGameState, aiPlayer, depth - 1, alpha, beta);
                 
                 if (result.score < minScore) {
                     minScore = result.score;
@@ -146,11 +308,11 @@ export class CrabMinimaxAI {
     /**
      * Função de avaliação da posição - mais agressiva e focada
      */
-    private evaluatePosition(crabs: CrabObject[], player: number): number {
+    private evaluatePosition(crabs: CrabObject[], player: number, playerToMove: number = player): number {
         let score = 0;
         
         // Primeiro, verifica movimentos críticos (vitória/bloqueio imediato)
-        score += this.evaluateImmediateThreats(crabs, player);
+        score += this.evaluateImmediateThreats(crabs, player, playerToMove);
         
         // Avalia linhas consecutivas com mais peso
         score += this.evaluateLines(crabs, player);
@@ -164,109 +326,89 @@ export class CrabMinimaxAI {
     /**
      * Avalia ameaças imediatas - vitórias e bloqueios críticos
      */
-    private evaluateImmediateThreats(crabs: CrabObject[], player: number): number {
-        let score = 0;
+    private evaluateImmediateThreats(crabs: CrabObject[], player: number, playerToMove: number): number {
         const opponent = player === 1 ? 2 : 1;
-        
-        // Verifica se pode ganhar no próximo movimento
-        const playerMoves = this.getAllPossibleMoves(crabs, player);
-        for (const move of playerMoves) {
-            const testState = this.applyMove({ crabs, currentPlayer: player }, move);
-            if (this.checkWinner(testState.crabs) === player) {
-                score += this.WEIGHTS.IMMEDIATE_WIN;
-            }
+        const countWinningMoves = (forPlayer: number) =>
+            this.getAllPossibleMoves(crabs, forPlayer).filter(move =>
+                this.checkWinner(
+                    this.applyMove({ crabs, currentPlayer: forPlayer }, move).crabs
+                ) === forPlayer
+            ).length;
+
+        const playerWinningMoves = countWinningMoves(player);
+        const opponentWinningMoves = countWinningMoves(opponent);
+
+        // Uma vitória imediata só é decisiva para quem joga agora. Se é a
+        // vez do outro, ela ainda é uma ameaça forte, mas pode ser
+        // bloqueada. Sem essa distinção, a avaliação muda conforme a
+        // paridade da profundidade e níveis ímpares jogam pior.
+        if (playerToMove === player) {
+            return playerWinningMoves * this.WEIGHTS.IMMEDIATE_WIN
+                - opponentWinningMoves * this.WEIGHTS.BLOCK_OPPONENT_WIN;
         }
-        
-        // Verifica se precisa bloquear vitória do oponente
-        const opponentMoves = this.getAllPossibleMoves(crabs, opponent);
-        for (const move of opponentMoves) {
-            const testState = this.applyMove({ crabs, currentPlayer: opponent }, move);
-            if (this.checkWinner(testState.crabs) === opponent) {
-                score += this.WEIGHTS.BLOCK_OPPONENT_WIN;
-                break; // Uma ameaça de vitória é suficiente para priorizar bloqueio
-            }
-        }
-        
-        return score;
+
+        return playerWinningMoves * this.WEIGHTS.BLOCK_OPPONENT_WIN
+            - opponentWinningMoves * this.WEIGHTS.IMMEDIATE_WIN;
     }
 
     /**
-     * Avalia linhas consecutivas com foco em ataque e defesa
+     * Avalia cada janela de quatro casas uma única vez, sempre da
+     * perspectiva de `player`.
      */
     private evaluateLines(crabs: CrabObject[], player: number): number {
         let score = 0;
-        const opponent = player === 1 ? 2 : 1;
-        
-        // Avalia linhas horizontais
+
         for (let y = 0; y < this.BOARD_SIZE; y++) {
             for (let x = 0; x <= this.BOARD_SIZE - this.WIN_LENGTH; x++) {
-                const lineScore = this.evaluateLine(crabs, player, x, y, 1, 0);
-                const opponentLineScore = this.evaluateLine(crabs, opponent, x, y, 1, 0);
-                score += lineScore - opponentLineScore * 0.8; // Defesa um pouco menos importante
+                score += this.evaluateLine(crabs, player, x, y, 1, 0);
             }
         }
-        
-        // Avalia linhas verticais
+
         for (let x = 0; x < this.BOARD_SIZE; x++) {
             for (let y = 0; y <= this.BOARD_SIZE - this.WIN_LENGTH; y++) {
-                const lineScore = this.evaluateLine(crabs, player, x, y, 0, 1);
-                const opponentLineScore = this.evaluateLine(crabs, opponent, x, y, 0, 1);
-                score += lineScore - opponentLineScore * 0.8;
+                score += this.evaluateLine(crabs, player, x, y, 0, 1);
             }
         }
-        
+
         return score;
     }
 
-    /**
-     * Avalia uma linha específica com pesos mais agressivos
-     */
     private evaluateLine(
-        crabs: CrabObject[], 
-        player: number, 
-        startX: number, 
-        startY: number, 
-        deltaX: number, 
+        crabs: CrabObject[],
+        player: number,
+        startX: number,
+        startY: number,
+        deltaX: number,
         deltaY: number
     ): number {
         let playerCount = 0;
         let opponentCount = 0;
-        let emptyCount = 0;
-        
+
         for (let i = 0; i < this.WIN_LENGTH; i++) {
             const x = startX + i * deltaX;
             const y = startY + i * deltaY;
             const crab = crabs.find(c => c.x === x && c.y === y);
-            
-            if (crab) {
-                if (crab.player === player) {
-                    playerCount++;
-                } else {
-                    opponentCount++;
-                }
-            } else {
-                emptyCount++;
+
+            if (crab?.player === player) {
+                playerCount++;
+            } else if (crab) {
+                opponentCount++;
             }
         }
-        
-        // Se há peças dos dois jogadores na linha, não é valiosa
+
+        // Uma janela com peças dos dois lados nunca vira quatro em linha.
         if (playerCount > 0 && opponentCount > 0) {
             return 0;
         }
-        
-        // Avaliação mais agressiva para o próprio jogador
-        if (playerCount > 0 && opponentCount === 0) {
-            if (playerCount === 3) return this.WEIGHTS.THREE_IN_ROW;
-            if (playerCount === 2) return this.WEIGHTS.TWO_IN_ROW;
-            if (playerCount === 1) return 5; // Pequeno bônus para começar uma linha
-        }
-        
-        // Avaliação defensiva contra o oponente
-        if (opponentCount > 0 && playerCount === 0) {
-            if (opponentCount === 3) return -this.WEIGHTS.BLOCK_THREE;
-            if (opponentCount === 2) return -this.WEIGHTS.BLOCK_TWO;
-        }
-        
+
+        if (playerCount === 3) return this.WEIGHTS.THREE_IN_ROW;
+        if (playerCount === 2) return this.WEIGHTS.TWO_IN_ROW;
+        if (playerCount === 1) return 5;
+
+        if (opponentCount === 3) return -this.WEIGHTS.BLOCK_THREE;
+        if (opponentCount === 2) return -this.WEIGHTS.BLOCK_TWO;
+        if (opponentCount === 1) return -4;
+
         return 0;
     }
 
@@ -288,7 +430,7 @@ export class CrabMinimaxAI {
         const playerCrabs = crabs.filter(crab => crab.player === player);
         
         for (const crab of playerCrabs) {
-            const availableSquares = this.getAvailableSquares(crabs, { x: crab.x, y: crab.y });
+            const availableSquares = getAvailableSquares(crabs, { x: crab.x, y: crab.y });
             
             for (const square of availableSquares) {
                 moves.push({
@@ -302,55 +444,6 @@ export class CrabMinimaxAI {
         }
         
         return moves;
-    }
-
-    /**
-     * Calcula as casas disponíveis para um caranguejo (baseado na lógica original)
-     */
-    private getAvailableSquares(crabs: CrabObject[], crabPosition: { x: number; y: number }): { x: number; y: number }[] {
-        const availableSquares = [];
-        const directions = [
-            { dx: -1, dy: 0 }, // Esquerda
-            { dx: 1, dy: 0 },  // Direita
-            { dx: 0, dy: -1 }, // Cima
-            { dx: 0, dy: 1 }   // Baixo
-        ];
-
-        for (const dir of directions) {
-            let currentX = crabPosition.x;
-            let currentY = crabPosition.y;
-
-            while (true) {
-                const nextX = currentX + dir.dx;
-                const nextY = currentY + dir.dy;
-
-                // Verifica se a próxima posição está fora dos limites
-                if (nextX < 0 || nextX >= this.BOARD_SIZE || nextY < 0 || nextY >= this.BOARD_SIZE) {
-                    // Última casa válida antes da parede
-                    if (currentX !== crabPosition.x || currentY !== crabPosition.y) {
-                        availableSquares.push({ x: currentX, y: currentY });
-                    }
-                    break;
-                }
-
-                // Verifica se outro caranguejo está na próxima posição
-                const isOccupied = crabs.some(pos => pos.x === nextX && pos.y === nextY);
-
-                if (isOccupied) {
-                    // Última casa válida antes do caranguejo
-                    if (currentX !== crabPosition.x || currentY !== crabPosition.y) {
-                        availableSquares.push({ x: currentX, y: currentY });
-                    }
-                    break;
-                }
-
-                // Move para a próxima casa
-                currentX = nextX;
-                currentY = nextY;
-            }
-        }
-
-        return availableSquares;
     }
 
     /**
@@ -417,10 +510,10 @@ export const useAIPlayer = () => {
     const makeAIMove = (
         crabs: CrabObject[], 
         aiPlayer: number, 
-        setCrabs: Function, 
-        togglePlayer: Function,
+        setCrabs: (updater: (prevCrabs: CrabObject[]) => CrabObject[]) => void,
+        togglePlayer: () => void,
         maxDepth: number,
-        setIsAIThinking?: Function
+        setIsAIThinking?: (isThinking: boolean) => void
     ) => {
         // Marca que a IA está "pensando" para evitar múltiplas jogadas
         if (setIsAIThinking) setIsAIThinking(true);
