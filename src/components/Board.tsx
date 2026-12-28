@@ -7,6 +7,7 @@ import { TurnContext } from "../contexts/TurnContext";
 import { Square } from "./Square";
 import { MessageModal } from "./MessageModal";
 import { useAIPlayer } from "../ai/cpu";
+import { playSound } from "../audio/sounds";
 import { BOARD_SIZE, findWinningLine, getAvailableSquares, getDestinationInDirection } from "../game/moves";
 import type { BoardPosition, MoveDirection } from "../game/moves";
 
@@ -115,6 +116,7 @@ export const Board = () => {
         setSwipeTarget(null);
         setLastMove(null);
         setModalOpen(false);
+        playSound("start");
     }, [gameState, reset]);
 
     // Turno da CPU em etapas visíveis: pensa, mostra a peça escolhida e o
@@ -140,6 +142,7 @@ export const Board = () => {
             if (!move) return;
 
             setAIPreview({ crabId: move.crabId, target: { x: move.toX, y: move.toY } });
+            playSound("select", cpuPlayer);
 
             later(() => {
                 setAIPreview(null);
@@ -151,6 +154,7 @@ export const Board = () => {
                     to: { x: move.toX, y: move.toY },
                     player: cpuPlayer,
                 });
+                playSound("move", cpuPlayer);
 
                 // Espera a peça chegar antes de virar o fundo para o jogador.
                 later(togglePlayer, AI_PASS_TURN_MS);
@@ -174,6 +178,10 @@ export const Board = () => {
         setSwipeTarget(null);
         handleGameStateChange(GAME_STATE.GAME_OVER);
 
+        // Losing to the CPU gets a gentle "aww" instead of a fanfare.
+        const cpuWon = isAIMode && !isIdleMode && winningLine.winner === AI_PLAYER;
+        playSound(cpuWon ? "defeat" : "victory");
+
         const level = levels[aiLevel - 1];
         const message = isIdleMode || !isAIMode
             ? (winningLine.winner === 1 ? messages.victoryBlue : messages.victoryRed)
@@ -192,6 +200,7 @@ export const Board = () => {
         const squares = getAvailableSquares(crabs, crab);
         setSelectedCrabId(crab.id);
         setAvailableSquares(squares);
+        playSound("select", crab.player);
         return squares;
     };
 
@@ -231,6 +240,7 @@ export const Board = () => {
             to: destination,
             player: crabToMove.player,
         });
+        playSound("move", crabToMove.player);
         clearSelection();
         togglePlayer();
         return true;

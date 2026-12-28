@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { TurnContext } from "../contexts/TurnContext";
 import type { GameState } from "../constants/constants";
+import { playSound } from "../audio/sounds";
 
 interface MenuButtonProps {
     gameState: GameState
@@ -20,7 +21,10 @@ export const MenuButton = (props: MenuButtonProps) => {
                     ? "px-6 text-base"
                     : "w-full px-8 py-3.5 text-lg md:text-xl"}
             `}
-            onClick={() => handleGameStateChange(props.gameState)}
+            onClick={() => {
+                playSound("click");
+                handleGameStateChange(props.gameState);
+            }}
         >
             {props.title}
         </button>

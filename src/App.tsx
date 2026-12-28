@@ -4,6 +4,8 @@ import { InGame } from "./pages/InGame";
 import { MainMenu } from "./pages/MainMenu";
 import { HowToPlay } from "./pages/HowToPlay";
 import { LevelSelect } from "./pages/LevelSelect";
+import { SoundToggle } from "./components/SoundToggle";
+import { ExitButton } from "./components/ExitButton";
 import { GAME_STATE, isPlayingState } from "./constants/constants";
 import type { GameState } from "./constants/constants";
 
@@ -53,6 +55,7 @@ export const App = () => {
   }), [currentPlayer, togglePlayer, gameState, handleGameStateChange, startNewGame, isAIMode, aiLevel, isIdleMode, reset]);
 
   const isPlaying = isPlayingState(gameState);
+  const isMatchScreen = isPlaying || gameState === GAME_STATE.GAME_OVER;
 
   return (
     <TurnContext.Provider value={contextValue}>
@@ -81,6 +84,16 @@ export const App = () => {
             ? <HowToPlay /> : gameState === GAME_STATE.LEVEL_SELECT
             ? <LevelSelect /> : <InGame />
           }
+        </div>
+
+        {/* Top-right corner: the sound toggle on every screen, plus Exit
+            during a match, side by side so they never overlap. */}
+        <div className="
+          fixed z-20 top-[max(0.75rem,env(safe-area-inset-top))] md:top-5 right-3 md:right-5
+          flex items-center gap-2 md:gap-3
+        ">
+          <SoundToggle />
+          {isMatchScreen && <ExitButton variant="game" />}
         </div>
       </main>
     </TurnContext.Provider>

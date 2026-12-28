@@ -1,21 +1,28 @@
 import type { ReactNode } from "react";
+import { playSound } from "../audio/sounds";
 
 interface ControlButtonProps {
     label: string;
     icon: ReactNode;
     side: "left" | "right";
     onClick: () => void;
+    /** Placed by a parent group instead of pinned to its own corner. */
+    inline?: boolean;
 }
 
 /** Corner control (new game, exit, back) with a visible label and icon. */
 export const ControlButton = (props: ControlButtonProps) => (
     <button
         type="button"
-        onClick={props.onClick}
+        onClick={() => {
+            playSound("click");
+            props.onClick();
+        }}
         className={`
-            btn btn-paper fixed z-20 top-[max(0.75rem,env(safe-area-inset-top))]
-            ${props.side === "left" ? "left-3 md:left-5" : "right-3 md:right-5 flex-row-reverse"}
-            md:top-5 px-4 md:px-5 text-sm md:text-base animate-appear
+            btn btn-paper px-4 md:px-5 text-sm md:text-base animate-appear
+            ${props.side === "right" ? "flex-row-reverse" : ""}
+            ${props.inline ? "" : `fixed z-20 top-[max(0.75rem,env(safe-area-inset-top))] md:top-5
+                ${props.side === "left" ? "left-3 md:left-5" : "right-3 md:right-5"}`}
         `}
     >
         <span aria-hidden className="size-5 [&>svg]:size-full">{props.icon}</span>

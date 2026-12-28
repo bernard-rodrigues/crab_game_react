@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef } from 'react';
 import { TurnContext } from '../contexts/TurnContext';
 import { MenuButton } from './MenuButton';
 import { GAME_STATE } from '../constants/constants';
+import { playSound } from '../audio/sounds';
 
 interface MessageModalProps{
   message: string
@@ -23,7 +24,10 @@ export const MessageModal = (props: MessageModalProps) => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (props.isOpen && !dialog.open) dialog.showModal();
+    if (props.isOpen && !dialog.open) {
+      dialog.showModal();
+      playSound("modal");
+    }
     else if (!props.isOpen && dialog.open) dialog.close();
   }, [props.isOpen]);
 
@@ -47,7 +51,7 @@ export const MessageModal = (props: MessageModalProps) => {
             className='mt-7 flex gap-3 justify-center'
             onClick={e => e.stopPropagation()}
           >
-            <button type="button" className="btn btn-ink px-6 text-base" onClick={startNewGame}>
+            <button type="button" className="btn btn-ink px-6 text-base" onClick={() => { playSound("click"); startNewGame(); }}>
               Play again
             </button>
             <MenuButton gameState={GAME_STATE.MENU} title="Exit" isModal={true} />

@@ -4,6 +4,7 @@ import { ExitButton } from "../components/ExitButton";
 import { RuleSection } from "../components/RuleSection";
 import { rules } from "../constants/constants";
 import { RulesButton } from "../components/RulesButton";
+import { playSound } from "../audio/sounds";
 
 interface DragGesture {
     pointerId: number;
@@ -21,6 +22,15 @@ export const HowToPlay = () => {
     const [dragOffset, setDragOffset] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     const gestureRef = useRef<DragGesture | null>(null);
+    const previousStepRef = useRef(step);
+
+    // One sound per actual card change, whatever caused it (buttons, dots,
+    // arrow keys or drag). Pushing past the first or last card stays quiet.
+    useEffect(() => {
+        if (previousStepRef.current === step) return;
+        previousStepRef.current = step;
+        playSound("page");
+    }, [step]);
 
     const goToStep = (nextStep: number) => {
         setStep(Math.min(Math.max(nextStep, 1), rules.length));

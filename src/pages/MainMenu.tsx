@@ -1,7 +1,13 @@
 import { MenuButton } from "../components/MenuButton";
 import { GAME_STATE } from "../constants/constants";
+import { playSound } from "../audio/sounds";
+import { useEffect } from "react";
 
 export const MainMenu = () => {
+    // Chimes as the cards slide in. Silent on the very first load: browsers
+    // only allow sound after the player has interacted with the page.
+    useEffect(() => playSound("menu"), []);
+
     return(
         <div className="h-full w-full flex flex-col items-center justify-center gap-10 md:gap-14 px-6">
             <header className="
