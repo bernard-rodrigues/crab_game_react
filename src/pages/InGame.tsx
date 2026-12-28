@@ -2,22 +2,22 @@ import { useContext } from "react";
 import { Board } from "../components/Board"
 import { TurnTextbox } from "../components/TurnTextbox"
 import { TurnContext } from "../contexts/TurnContext";
-import { ExitButton } from "../components/ExitButton";
 import { NewGameButton } from "../components/NewGameButton";
 import { isPlayingState } from "../constants/constants";
 
 export const InGame = () => {
-    const {currentPlayer, gameState} = useContext(TurnContext);
+    const {currentPlayer, gameState, isBoardReady, reset} = useContext(TurnContext);
 
     return(
         <>
             <NewGameButton />
-            <ExitButton variant="game" />
-            {isPlayingState(gameState) && <>
+            {isPlayingState(gameState) && isBoardReady && <>
                 <TurnTextbox currentPlayer={currentPlayer} textBoxOwner={1}/>
                 <TurnTextbox currentPlayer={currentPlayer} textBoxOwner={2}/>
             </>}
-            <Board />
+            {/* A new key per game: the board starts over from scratch, and
+                anything still pending from the previous game is cancelled. */}
+            <Board key={reset} />
         </>
     );
 }

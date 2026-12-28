@@ -2,17 +2,20 @@ import { useContext } from "react"
 import { TurnContext } from "../contexts/TurnContext"
 import { ExitButton } from "../components/ExitButton";
 import { GAME_STATE, IDLE_LEVEL, levels } from "../constants/constants";
+import { playSound } from "../audio/sounds";
 
 export const LevelSelect = () => {
     const {handleAILevel, handleIdleMode, handleGameStateChange} = useContext(TurnContext);
 
     const handleLevelSelect = (level: number) => {
+        playSound("click");
         handleIdleMode(false);
         handleAILevel(level);
         handleGameStateChange(GAME_STATE.CPU);
     }
 
     const handleIdleSelect = () => {
+        playSound("click");
         handleIdleMode(true);
         handleAILevel(IDLE_LEVEL);
         handleGameStateChange(GAME_STATE.CPU);
@@ -21,7 +24,8 @@ export const LevelSelect = () => {
     return(
         <>
             <ExitButton />
-            <div className="h-full w-full flex items-center justify-center px-6">
+            {/* On phones, leave the top row (Menu, sound) clear of the card. */}
+            <div className="h-full w-full flex items-center justify-center px-6 pt-16 pb-4 md:py-0">
                 <section
                     aria-labelledby="level-title"
                     className="surface animate-appear-from-up w-full max-w-sm md:max-w-md rounded-[28px] p-6 md:p-8"

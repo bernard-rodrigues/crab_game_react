@@ -20,6 +20,8 @@ The game board consists of a 6x6 grid. Each player controls a set of crabs. Crab
 - **Two Player Mode:** Compete against a friend locally.
 - **AI Opponent:** Play against a Minimax-based AI with four difficulty levels (Easy to Expert). Its turn is paced so you can follow it: it thinks, shows the piece it picked and the target, then moves.
 - **Idle Mode:** Sit back and watch two Expert CPUs play each other.
+- **Board Setup:** Every match opens with the pieces popping onto the board one by one, in random order, before the first player is revealed.
+- **Cozy Sounds:** Soft UI and game sounds synthesized in code with FM synthesis (Web Audio, no audio files), with a mute button that remembers your choice.
 - **Intuitive Movement:** Tap a crab and a target square, or swipe the crab in a direction. Visual indicators show available moves, and the last move stays marked.
 - **Win Detection:** Automatic detection of horizontal and vertical winning lines.
 - **Responsive Design:** Optimized for various screen sizes, from mobile to desktop.
