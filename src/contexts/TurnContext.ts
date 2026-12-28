@@ -1,20 +1,22 @@
 import { createContext } from "react";
+import type { GameState } from "../constants/constants";
 
 interface TurnContextProps{
   currentPlayer: number
-  randomizePlayer: () => void
   togglePlayer: () => void
-  screenWidth: number
-  gameState: number
-  handleGameStateChange: (newState: number) => void
+  gameState: GameState
+  /** Moves to another screen. Entering a match also draws the first player. */
+  handleGameStateChange: (newState: GameState) => void
+  /** Restarts the current mode (local or CPU) with a fresh first-player draw. */
+  startNewGame: () => void
   isAIMode: boolean
-  handleIsAIMode: (state: boolean) => void
   aiLevel: number
+  handleAILevel: (level: number) => void
+  /** Idle: CPU vs CPU, both sides on Expert. Only meaningful with isAIMode. */
   isIdleMode: boolean
   handleIdleMode: (state: boolean) => void
-  handleAILevel: (level: number) => void
+  /** Bumped on every new game; the board resets once per bump. */
   reset: number
-  handleReset: () => void
 }
 
 export const TurnContext = createContext({} as TurnContextProps);

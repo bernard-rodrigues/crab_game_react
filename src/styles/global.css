@@ -5,7 +5,6 @@
     --color-ink: hsl(14, 18%, 17%);
     --color-ink-soft: hsl(14, 9%, 38%);
     --color-paper: hsl(40, 45%, 98%);
-    --color-paper-deep: hsl(36, 32%, 91%);
     --color-line: hsl(30, 22%, 84%);
 
     /* Board */
@@ -14,9 +13,7 @@
 
     /* Players */
     --color-crab-blue: hsl(211, 82%, 50%);
-    --color-crab-blue-deep: hsl(216, 74%, 34%);
     --color-crab-red: hsl(354, 74%, 56%);
-    --color-crab-red-deep: hsl(350, 68%, 38%);
     --color-gold: hsl(43, 100%, 56%);
 
     --font-display: "Ribeye", Georgia, serif;
@@ -159,6 +156,56 @@
         transition:
             opacity 0.3s ease,
             visibility 0s linear 0.3s;
+    }
+
+    /* ---------- Message modal (native <dialog>) ----------
+       Slides down when it opens and back up when it closes; the backdrop
+       dims and blurs in step. `allow-discrete` keeps the dialog in the top
+       layer until the closing transition ends (browsers without it simply
+       close instantly). */
+    .message-modal {
+        margin: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        overflow: visible;
+        opacity: 0;
+        translate: 0 -48px;
+        transition:
+            opacity 0.25s ease,
+            translate 0.35s var(--ease-out-soft),
+            overlay 0.35s allow-discrete,
+            display 0.35s allow-discrete;
+    }
+
+    .message-modal[open] {
+        opacity: 1;
+        translate: 0 0;
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 -48px;
+        }
+    }
+
+    .message-modal::backdrop {
+        background-color: hsl(14, 30%, 12%, 0);
+        backdrop-filter: blur(0);
+        transition:
+            background-color 0.3s ease,
+            backdrop-filter 0.3s ease,
+            overlay 0.35s allow-discrete,
+            display 0.35s allow-discrete;
+    }
+
+    .message-modal[open]::backdrop {
+        background-color: hsl(14, 30%, 12%, 0.28);
+        backdrop-filter: blur(3px);
+
+        @starting-style {
+            background-color: hsl(14, 30%, 12%, 0);
+            backdrop-filter: blur(0);
+        }
     }
 
     /* ---------- Board ---------- */

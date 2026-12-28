@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { ExitDoor } from "../components/ExitDoor";
+import { ExitButton } from "../components/ExitButton";
 import { RuleSection } from "../components/RuleSection";
 import { rules } from "../constants/constants";
 import { RulesButton } from "../components/RulesButton";
@@ -92,7 +92,7 @@ export const HowToPlay = () => {
 
     return (
         <>
-            <ExitDoor />
+            <ExitButton />
 
             <div
                 className={`absolute inset-0 touch-pan-y ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}

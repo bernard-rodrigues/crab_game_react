@@ -1,7 +1,7 @@
 import { useContext } from "react"
 import { TurnContext } from "../contexts/TurnContext"
-import { ExitDoor } from "../components/ExitDoor";
-import { IDLE_LEVEL, levels } from "../constants/constants";
+import { ExitButton } from "../components/ExitButton";
+import { GAME_STATE, IDLE_LEVEL, levels } from "../constants/constants";
 
 export const LevelSelect = () => {
     const {handleAILevel, handleIdleMode, handleGameStateChange} = useContext(TurnContext);
@@ -9,18 +9,18 @@ export const LevelSelect = () => {
     const handleLevelSelect = (level: number) => {
         handleIdleMode(false);
         handleAILevel(level);
-        handleGameStateChange(2);
+        handleGameStateChange(GAME_STATE.CPU);
     }
 
     const handleIdleSelect = () => {
         handleIdleMode(true);
         handleAILevel(IDLE_LEVEL);
-        handleGameStateChange(2);
+        handleGameStateChange(GAME_STATE.CPU);
     }
 
     return(
         <>
-            <ExitDoor />
+            <ExitButton />
             <div className="h-full w-full flex items-center justify-center px-6">
                 <section
                     aria-labelledby="level-title"
