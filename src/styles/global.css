@@ -380,8 +380,11 @@
         border: 0.6cqw solid var(--color-gold);
     }
 
-    /* Current player's pieces breathe in sync. */
-    .crab[data-turn] .crab-float { animation: crabFloat 1.8s ease-in-out infinite; }
+    /* Current player's pieces float, each with its own delay, speed and
+       height (set per piece in Crab.tsx), so they never move in unison. */
+    .crab[data-turn] .crab-float {
+        animation: crabFloat var(--float-duration, 1.8s) ease-in-out var(--float-delay, 0s) infinite;
+    }
 
     @media (hover: hover) {
         .crab[data-turn]:not([data-active]):hover { cursor: pointer; }
@@ -414,7 +417,7 @@
 
 @keyframes crabFloat {
     0%, 100% { translate: 0 0; }
-    50% { translate: 0 -3.5%; }
+    50% { translate: 0 var(--float-height, -3.5%); }
 }
 
 @keyframes thinkingDot {
