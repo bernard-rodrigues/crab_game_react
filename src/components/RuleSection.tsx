@@ -31,7 +31,7 @@ export const RuleSection = (props: RuleSectionProps) => {
             <span className="text-xs md:text-sm font-semibold uppercase tracking-[0.16em] text-ink-soft">
                 Step {props.sectionIndex + 1} of {props.total}
             </span>
-            <h2 className="font-display mt-2 mb-5 text-3xl md:text-4xl font-semibold text-ink">
+            <h2 className="font-display mt-2 mb-5 text-3xl md:text-4xl text-ink">
                 {props.title}
             </h2>
             <div className="flex flex-col gap-3 text-base md:text-lg leading-relaxed text-ink-soft max-w-prose">

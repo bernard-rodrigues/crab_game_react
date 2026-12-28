@@ -15,10 +15,10 @@ interface CrabProps{
 }
 
 /**
- * A game token. The visual states (turn, lifted, winning, dimmed) live in
- * global.css and are driven by data attributes; each nested layer animates
- * its own property so position, idle float and lift never overwrite each
- * other.
+ * A flat game piece. The visual states (turn, selected, winning, dimmed)
+ * live in global.css and are driven by data attributes; each nested layer
+ * animates its own property so position, idle float and selection never
+ * overwrite each other.
  */
 export const Crab = (props: CrabProps) => {
     const {currentPlayer, gameState} = useContext(TurnContext);
@@ -45,9 +45,6 @@ export const Crab = (props: CrabProps) => {
             onPointerUp={props.handlePointerUpFunction}
             onPointerCancel={props.handlePointerCancelFunction}
         >
-            <div className="crab-shadow-float">
-                <div className="crab-shadow" />
-            </div>
             <div className="crab-float">
                 <div className="crab-ring" />
                 <div className="crab-token" />

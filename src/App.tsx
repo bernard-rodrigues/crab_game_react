@@ -18,6 +18,8 @@ export const App = () => {
   const [gameState, setGameState] = useState(0);
   const [isAIMode, setIsAIMode] = useState(false);
   const [aiLevel, setAILevel] = useState(1);
+  // Idle: CPU vs CPU, both sides on Expert. Only meaningful with isAIMode.
+  const [isIdleMode, setIsIdleMode] = useState(false);
   // Incremented on every "New game" request; the board resets once per bump.
   const [reset, setReset] = useState(0);
 
@@ -75,6 +77,8 @@ export const App = () => {
       isAIMode,
       handleIsAIMode,
       aiLevel,
+      isIdleMode,
+      handleIdleMode: setIsIdleMode,
       handleAILevel,
       reset,
       handleReset

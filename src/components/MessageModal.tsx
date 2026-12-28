@@ -42,7 +42,7 @@ export const MessageModal = (props: MessageModalProps) => {
         >
           <p
             id="modal-message"
-            className={`font-display font-semibold text-ink ${isGameOver ? "text-3xl md:text-4xl" : "text-xl md:text-2xl"}`}
+            className={`font-display text-ink ${isGameOver ? "text-3xl md:text-4xl" : "text-xl md:text-2xl"}`}
           >
             {props.message}
           </p>

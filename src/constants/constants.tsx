@@ -20,6 +20,9 @@ export const crabsStart: CrabObject[] = [
 
 export const levels = ["Easy", "Normal", "Hard", "Expert"];
 
+/** Level both CPUs play at in Idle mode (CPU vs CPU). */
+export const IDLE_LEVEL = 4;
+
 export const rules = [
         {
             title: "Objective",

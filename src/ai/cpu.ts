@@ -504,30 +504,15 @@ export class CrabMinimaxAI {
     }
 }
 
-// Hook para usar a IA no componente Board
+// Hook para usar a IA no componente Board. Só escolhe o lance; o ritmo
+// visível (pensar, mostrar a peça, mover) fica com o tabuleiro.
 export const useAIPlayer = () => {
     const ai = useMemo(() => new CrabMinimaxAI(), []);
 
-    /**
-     * Agenda o lance da CPU após um pequeno delay de "pensamento" e devolve
-     * a função que o cancela. Use o retorno como cleanup do efeito: se o
-     * tabuleiro, o jogador ou a partida mudarem antes do delay, o lance
-     * calculado para o estado antigo é descartado.
-     */
-    const scheduleAIMove = useCallback((
-        crabs: CrabObject[],
-        aiPlayer: number,
-        level: number,
-        applyMove: (move: Move) => void,
-        delay = 800,
-    ) => {
-        const timeout = window.setTimeout(() => {
-            const bestMove = ai.getBestMove(crabs, aiPlayer, level);
-            if (bestMove) applyMove(bestMove);
-        }, delay);
+    const chooseAIMove = useCallback(
+        (crabs: CrabObject[], aiPlayer: number, level: number) => ai.getBestMove(crabs, aiPlayer, level),
+        [ai],
+    );
 
-        return () => window.clearTimeout(timeout);
-    }, [ai]);
-
-    return { scheduleAIMove };
+    return { chooseAIMove };
 };

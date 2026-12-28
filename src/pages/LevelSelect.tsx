@@ -1,13 +1,20 @@
 import { useContext } from "react"
 import { TurnContext } from "../contexts/TurnContext"
 import { ExitDoor } from "../components/ExitDoor";
-import { levels } from "../constants/constants";
+import { IDLE_LEVEL, levels } from "../constants/constants";
 
 export const LevelSelect = () => {
-    const {handleAILevel, handleGameStateChange} = useContext(TurnContext);
+    const {handleAILevel, handleIdleMode, handleGameStateChange} = useContext(TurnContext);
 
     const handleLevelSelect = (level: number) => {
+        handleIdleMode(false);
         handleAILevel(level);
+        handleGameStateChange(2);
+    }
+
+    const handleIdleSelect = () => {
+        handleIdleMode(true);
+        handleAILevel(IDLE_LEVEL);
         handleGameStateChange(2);
     }
 
@@ -19,7 +26,7 @@ export const LevelSelect = () => {
                     aria-labelledby="level-title"
                     className="surface animate-appear-from-up w-full max-w-sm md:max-w-md rounded-[28px] p-6 md:p-8"
                 >
-                    <h2 id="level-title" className="font-display text-3xl md:text-4xl font-semibold text-center">
+                    <h2 id="level-title" className="font-display text-3xl md:text-4xl text-center">
                         CPU Level
                     </h2>
                     <p className="mt-1 mb-6 text-center text-ink-soft">You play Blue. Pick your opponent.</p>
@@ -46,6 +53,23 @@ export const LevelSelect = () => {
                     </div>
 
                     <p className="mt-5 text-center text-sm text-ink-soft">Heads up: even Easy puts up a fight.</p>
+
+                    {/* Not a difficulty: a separate mode to sit back and watch. */}
+                    <div className="mt-6 pt-6 border-t border-line">
+                        <button
+                            type="button"
+                            onClick={handleIdleSelect}
+                            className="btn btn-paper w-full justify-between px-5 py-3 text-lg"
+                        >
+                            <span>Idle</span>
+                            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                                <span aria-hidden className="size-2 rounded-full bg-crab-blue" />
+                                CPU vs CPU
+                                <span aria-hidden className="size-2 rounded-full bg-crab-red" />
+                            </span>
+                        </button>
+                        <p className="mt-3 text-center text-sm text-ink-soft">Watch two Expert CPUs play each other.</p>
+                    </div>
                 </section>
             </div>
         </>

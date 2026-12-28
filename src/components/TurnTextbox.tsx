@@ -12,14 +12,14 @@ interface TurnTextboxProps {
 // The position and visibility of the text change based on screen size,
 // current player and textbox ownership.
 export const TurnTextbox = (props: TurnTextboxProps) => {
-    const {aiLevel, isAIMode} = useContext(TurnContext);
+    const {aiLevel, isAIMode, isIdleMode} = useContext(TurnContext);
     const isVisible = props.currentPlayer === props.textBoxOwner;
 
     return (
         <h2
             aria-hidden={!isVisible}
             className="
-                font-display font-semibold text-ink text-center animate-appear
+                font-display text-ink text-center animate-appear
                 fixed top-[15dvh] md:top-[11dvh] whitespace-nowrap
                 text-4xl md:text-6xl lg:text-[clamp(2.5rem,3.4vw,4.5rem)]
                 flex flex-col items-center lg:items-start gap-1
@@ -40,9 +40,21 @@ export const TurnTextbox = (props: TurnTextboxProps) => {
             }
         >
             <span>{props.textBoxOwner === 1 ? "Blue" : "Red"}'s turn</span>
-            {isAIMode && props.textBoxOwner === 2 &&
+            {isAIMode && (isIdleMode || props.textBoxOwner === 2) &&
                 <span className="font-body text-sm md:text-base font-semibold uppercase tracking-[0.16em] text-ink/60">
                     CPU · {levels[aiLevel - 1]}
+                    {isVisible && <>
+                        {" · thinking"}
+                        <span aria-hidden className="inline-flex">
+                            {[0, 1, 2].map(dot => (
+                                <span
+                                    key={dot}
+                                    className="animate-[thinkingDot_1.2s_ease-in-out_infinite]"
+                                    style={{ animationDelay: `${dot * 0.18}s` }}
+                                >.</span>
+                            ))}
+                        </span>
+                    </>}
                 </span>
             }
         </h2>
