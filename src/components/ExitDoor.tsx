@@ -1,16 +1,16 @@
 import { useContext } from "react";
-import door from "../assets/images/door.svg";
 import { TurnContext } from "../contexts/TurnContext";
+import { BackIcon, ControlButton, ExitIcon } from "./ControlButton";
 
-export const ExitDoor = () => {
+interface ExitDoorProps {
+    /** In a match it reads "Exit"; on menu pages it is a "Menu" back link. */
+    variant?: "game" | "page";
+}
+
+export const ExitDoor = ({ variant = "page" }: ExitDoorProps) => {
     const { handleGameStateChange } = useContext(TurnContext);
-    
-    return (
-        <img 
-            src={door} 
-            alt="Exit door" 
-            className="fixed right-3 top-3 w-10 md:w-14 lg:w-12 hover:cursor-pointer" 
-            onClick={() => handleGameStateChange(0)} 
-        />
-    );
+
+    return variant === "game"
+        ? <ControlButton side="right" label="Exit" icon={<ExitIcon />} onClick={() => handleGameStateChange(0)} />
+        : <ControlButton side="left" label="Menu" icon={<BackIcon />} onClick={() => handleGameStateChange(0)} />;
 }

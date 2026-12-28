@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react"
-import type { PointerEvent as ReactPointerEvent } from "react"
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react"
 import { Crab } from "./Crab"
 import { crabsStart, levels, messages } from "../constants/constants";
 import type { CrabObject } from "../types/types";
@@ -9,6 +9,24 @@ import {MessageModal} from "./MessageModal";
 import { useAIPlayer } from "../ai/cpu";
 import { getAvailableSquares, getDestinationInDirection } from "../game/moves";
 import type { BoardPosition, MoveDirection } from "../game/moves";
+
+interface LastMove {
+    from: BoardPosition;
+    to: BoardPosition;
+    player: number;
+}
+
+/** CPU piece already chosen, shown selected before it moves. */
+interface AIPreview {
+    crabId: string;
+    target: BoardPosition;
+}
+
+// Ritmo da CPU, pensado para o jogador acompanhar o lance.
+const AI_THINK_BASE_MS = [1100, 1300, 1500, 1700];
+const AI_THINK_JITTER_MS = 500;
+const AI_SHOW_CHOICE_MS = 700;
+const AI_PASS_TURN_MS = 500;
 
 interface SwipeGesture {
     pointerId: number;
@@ -29,11 +47,11 @@ export const Board = () => {
         gameState, 
         isAIMode, 
         aiLevel,
+        isIdleMode,
         togglePlayer, 
         handleGameStateChange, 
         handleIsAIMode,
         reset,
-        handleReset
     } = useContext(TurnContext);
     const [currentMessage, setCurrentMessage] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
@@ -42,29 +60,71 @@ export const Board = () => {
     const [swipeTarget, setSwipeTarget] = useState<BoardPosition | null>(null);
     const [winningLine, setWinningLine] = useState<BoardPosition[]>([]);
     const [crabs, setCrabs] = useState<CrabObject[]>(crabsStart);
+    const [lastMove, setLastMove] = useState<LastMove | null>(null);
+    const [aiPreview, setAIPreview] = useState<AIPreview | null>(null);
+
+    // Lido pelos timeouts da CPU no momento em que disparam, para que
+    // sempre vejam o tabuleiro atual (inclusive logo após um reset).
+    const crabsRef = useRef(crabs);
+    crabsRef.current = crabs;
 
     const swipeRef = useRef<SwipeGesture | null>(null);
     const suppressClickUntilRef = useRef(0);
     const victoryTimeoutRef = useRef<number | null>(null);
     const isGameOver = winningLine.length > 0;
-    const isHumanTurn = !(isAIMode && currentPlayer === aiPlayer) && !isGameOver;
+    // No modo Idle os dois lados são CPU; nos demais, só o vermelho.
+    const isCPUPlayer = (player: number) => isAIMode && (isIdleMode || player === aiPlayer);
+    const isHumanTurn = !isCPUPlayer(currentPlayer) && !isGameOver;
 
-    const { makeAIMove } = useAIPlayer();
-    
-    const [isAIThinking, setIsAIThinking] = useState(false);
-    
+    const { chooseAIMove } = useAIPlayer();
+
+    // Turno da CPU em etapas visíveis: pensa, mostra a peça escolhida e o
+    // destino, move e só então passa a vez. O cleanup cancela tudo que
+    // estiver pendente quando a partida muda (reset, novo jogo, vitória,
+    // saída), então um lance pensado para um estado antigo nunca é aplicado.
     useEffect(() => {
-        if (isAIMode && currentPlayer === aiPlayer && gameState === 2 && !isAIThinking && !checkWinner()) {
-            makeAIMove(
-                crabs, 
-                aiPlayer, 
-                setCrabs, 
-                togglePlayer, 
-                aiLevel, 
-                setIsAIThinking
-            );
-        }
-    }, [gameState, isAIMode, crabs, currentPlayer]);
+        if (gameState !== 2 || !isCPUPlayer(currentPlayer)) return;
+        const cpuPlayer = currentPlayer;
+
+        const timeouts: number[] = [];
+        const later = (callback: () => void, delay: number) => {
+            timeouts.push(window.setTimeout(callback, delay));
+        };
+
+        const thinkTime = AI_THINK_BASE_MS[aiLevel - 1] + Math.random() * AI_THINK_JITTER_MS;
+
+        later(() => {
+            const board = crabsRef.current;
+            if (findWinningLine(board)) return;
+
+            const move = chooseAIMove(board, cpuPlayer, aiLevel);
+            if (!move) return;
+
+            setAIPreview({ crabId: move.crabId, target: { x: move.toX, y: move.toY } });
+
+            later(() => {
+                setAIPreview(null);
+                setCrabs(prevCrabs => prevCrabs.map(crab =>
+                    crab.id === move.crabId
+                        ? { ...crab, x: move.toX, y: move.toY, active: false }
+                        : crab
+                ));
+                setLastMove({
+                    from: { x: move.fromX, y: move.fromY },
+                    to: { x: move.toX, y: move.toY },
+                    player: cpuPlayer,
+                });
+
+                // Espera a peça chegar antes de virar o fundo para o jogador.
+                later(togglePlayer, AI_PASS_TURN_MS);
+            }, AI_SHOW_CHOICE_MS);
+        }, thinkTime);
+
+        return () => {
+            timeouts.forEach(id => window.clearTimeout(id));
+            setAIPreview(null);
+        };
+    }, [gameState, isAIMode, isIdleMode, currentPlayer, aiLevel, reset]);
     
     useEffect(() => {
         const result = findWinningLine();
@@ -80,9 +140,11 @@ export const Board = () => {
 
         victoryTimeoutRef.current = window.setTimeout(() => {
             handleModalMessage(
-                result.winner === 1
-                    ? (isAIMode ? `${messages.victoryPlayer} (${levels[aiLevel - 1]})` : messages.victoryBlue)
-                    : (isAIMode ? `${messages.victoryCPU} (${levels[aiLevel - 1]})` : messages.victoryRed)
+                isIdleMode || !isAIMode
+                    ? (result.winner === 1 ? messages.victoryBlue : messages.victoryRed)
+                    : result.winner === 1
+                        ? `${messages.victoryPlayer} (${levels[aiLevel - 1]})`
+                        : `${messages.victoryCPU} (${levels[aiLevel - 1]})`
             );
         }, 1400);
     }, [crabs]);
@@ -95,12 +157,12 @@ export const Board = () => {
                 victoryTimeoutRef.current = null;
             }
             setWinningLine([]);
+            setLastMove(null);
             setAvailableSquares([]);
             setSwipeTarget(null);
             handleModalClose();
             handleIsAIMode(gameState === 2);
             setCrabs(crabsStart);
-            handleReset(false);
         }
     }, [gameState, reset]);
 
@@ -163,6 +225,11 @@ export const Board = () => {
                 ? { ...crab, x: destination.x, y: destination.y, active: false }
                 : { ...crab, active: false }
         ));
+        setLastMove({
+            from: { x: crabToMove.x, y: crabToMove.y },
+            to: destination,
+            player: crabToMove.player,
+        });
         setAvailableSquares([]);
         setSwipeTarget(null);
         togglePlayer();
@@ -267,7 +334,7 @@ export const Board = () => {
         }
     };
 
-    const findWinningLine = (): { winner: number; positions: BoardPosition[] } | null => {
+    const findWinningLine = (board: CrabObject[] = crabs): { winner: number; positions: BoardPosition[] } | null => {
         const windows: BoardPosition[][] = [];
 
         for (let y = 0; y < 6; y++) {
@@ -286,7 +353,7 @@ export const Board = () => {
 
             for (const windowPositions of windows) {
                 const isWinningWindow = windowPositions.every(position =>
-                    crabs.some(crab =>
+                    board.some(crab =>
                         crab.x === position.x &&
                         crab.y === position.y &&
                         crab.player === player
@@ -310,8 +377,6 @@ export const Board = () => {
         return null;
     };
 
-    const checkWinner = (): number => findWinningLine()?.winner ?? 0;
-
     const checkAvailability = (squareId: number) => {
         return availableSquares.some(
             square =>
@@ -319,6 +384,9 @@ export const Board = () => {
                 square.y === Math.floor(squareId / 6)
         )
     };
+
+    const isAt = (position: BoardPosition | null | undefined, squareId: number) =>
+        position?.x === squareId % 6 && position?.y === Math.floor(squareId / 6);
 
     const handleModalOpen = () => setModalOpen(true);
     const handleModalClose = () => setModalOpen(false);
@@ -329,26 +397,31 @@ export const Board = () => {
     };
     
     return(
-        <div 
-            id="board" 
+        <div
             className="
-                w-[95%] md:w-3/4 lg:w-auto lg:h-[80%] aspect-square 
-                absolute left-1/2 top-1/2 -translate-x-1/2
-                grid grid-cols-6 grid-rows-6
-                border-2 border-main-text shadow-2xl touch-none select-none
-                animate-appear-from-up-to-center duration-500 ease-in-out
+                board-frame aspect-square
+                absolute left-1/2 top-[57%] md:top-[55%] lg:top-1/2 -translate-x-1/2
+                w-[min(94vw,66dvh)] md:w-[min(80vw,68dvh)] lg:w-[min(80dvh,56vw)]
+                touch-none select-none animate-appear-from-up-to-center
             "
+            style={{
+                "--hint-color": currentPlayer === 1 ? "var(--color-crab-blue)" : "var(--color-crab-red)",
+                "--last-color": lastMove?.player === 1 ? "var(--color-crab-blue)" : "var(--color-crab-red)",
+            } as CSSProperties}
+        >
+        <div
+            id="board"
+            className="board-grid grid grid-cols-6 grid-rows-6 w-full h-full"
         >
             {[...Array(36)].map((_, squareId) => (
-                <Square 
+                <Square
                     key={squareId}
                     squareId={squareId}
                     moveCrabFunction={moveCrab}
-                    checkAvailabilityFunction={checkAvailability}
-                    isSwipeTarget={
-                        swipeTarget?.x === squareId % 6 &&
-                        swipeTarget?.y === Math.floor(squareId / 6)
-                    }
+                    isAvailable={checkAvailability(squareId)}
+                    isSwipeTarget={isAt(swipeTarget ?? aiPreview?.target, squareId)}
+                    isLastFrom={!isGameOver && isAt(lastMove?.from, squareId)}
+                    isLastTo={!isGameOver && isAt(lastMove?.to, squareId)}
                     isWinningSquare={winningLine.some(position =>
                         position.x === squareId % 6 &&
                         position.y === Math.floor(squareId / 6)
@@ -360,7 +433,7 @@ export const Board = () => {
             {crabs.map(crab => (
                 <Crab 
                     key={crab.id}
-                    crab={crab}
+                    crab={aiPreview?.crabId === crab.id ? { ...crab, active: true } : crab}
                     isWinningCrab={winningLine.some(position =>
                         position.x === crab.x && position.y === crab.y
                     )}
@@ -378,6 +451,7 @@ export const Board = () => {
                 message={currentMessage} 
                 closeModalFunction={handleModalClose}
             />
-        </div>   
+        </div>
+        </div>
     );
 };

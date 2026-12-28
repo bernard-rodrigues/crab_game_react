@@ -3,31 +3,40 @@ interface RuleSectionProps {
     content: React.ReactNode;
     step: number;
     sectionIndex: number;
+    total: number;
+    dragOffset: number;
+    isDragging: boolean;
 }
 
 export const RuleSection = (props: RuleSectionProps) => {
-    const baseLeft = 150;
-    const sectionOffset = 100*props.sectionIndex;
-
-    const sectionStyles = {
-        left: `${baseLeft + sectionOffset - 100 * props.step}%`
-    };
+    const offsetFromCurrent = props.sectionIndex - (props.step - 1);
+    const isCurrent = offsetFromCurrent === 0;
 
     return(
-        <div 
-            className="
-                fixed top-1/2 -translate-y-1/2 -translate-x-1/2
-                transition-all duration-500 w-3/4 md:w-3/5 lg:w-1/2
-                flex flex-col items-center justify-center
-                text-main-text text-center
-                gap-5 p-5 border-2 border-main-text shadow-2xl bg-linear-to-br from-slate-100 to-slate-50
-                animate-appear font-montserrat
-                md:text-xl
-            "
-            style={sectionStyles}
+        <article
+            aria-hidden={!isCurrent}
+            aria-roledescription="slide"
+            aria-label={`${props.sectionIndex + 1} of ${props.total}`}
+            className={`
+                surface fixed top-[46%] -translate-y-1/2 -translate-x-1/2
+                w-[min(88vw,36rem)] rounded-[28px] px-7 py-8 md:px-12 md:py-11
+                flex flex-col items-center text-center
+                animate-appear
+                ${props.isDragging ? "" : "transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"}
+            `}
+            style={{
+                left: `calc(50% + ${offsetFromCurrent * 100}vw + ${props.dragOffset}px)`,
+            }}
         >
-            <h2 className="text-3xl md:text-4xl font-ribeye">{props.title}</h2>
-            {props.content}
-        </div>
+            <span className="text-xs md:text-sm font-semibold uppercase tracking-[0.16em] text-ink-soft">
+                Step {props.sectionIndex + 1} of {props.total}
+            </span>
+            <h2 className="font-display mt-2 mb-5 text-3xl md:text-4xl text-ink">
+                {props.title}
+            </h2>
+            <div className="flex flex-col gap-3 text-base md:text-lg leading-relaxed text-ink-soft max-w-prose">
+                {props.content}
+            </div>
+        </article>
     )
 }

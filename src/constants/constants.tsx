@@ -20,6 +20,9 @@ export const crabsStart: CrabObject[] = [
 
 export const levels = ["Easy", "Normal", "Hard", "Expert"];
 
+/** Level both CPUs play at in Idle mode (CPU vs CPU). */
+export const IDLE_LEVEL = 4;
+
 export const rules = [
         {
             title: "Objective",
@@ -30,7 +33,7 @@ export const rules = [
             content: (
                 <>
                     <p>The game board is a 6x6 grid.</p>
-                    <p>Each player has pieces represented by colored dots</p>
+                    <p>Each player has six pieces represented by colored dots.</p>
                 </>
             )
         },
@@ -48,7 +51,7 @@ export const rules = [
             content: (
                 <>
                     <p>Movement stops when the dot reaches:</p>
-                    <ul className="list-disc list-inside text-left">
+                    <ul className="mx-auto w-fit list-disc pl-5 text-left marker:text-ink/40">
                         <li>The edge of the board</li>
                         <li>Another dot (regardless of the owner).</li>
                     </ul>
@@ -76,10 +79,10 @@ export const rules = [
     ];
 
 export const messages = {
-    victoryBlue: "🎉🎉 Winner is Blue! 🎉🎉",
-    victoryRed: "🎉🎉 Winner is Red! 🎉🎉",
-    victoryPlayer: "🎉🎉 You win! 🎉🎉",
-    victoryCPU: "You lose...",
+    victoryBlue: "Blue wins!",
+    victoryRed: "Red wins!",
+    victoryPlayer: "You win!",
+    victoryCPU: "You lose…",
     notAllowedMove: "Oops! This move is not allowed.",
     notYourTurn: "Hey! This is not your color!"
 }

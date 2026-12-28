@@ -7,16 +7,16 @@ import { Repeat } from "../components/Repeat";
 
 export const InGame = () => {
     const {currentPlayer, screenWidth, gameState} = useContext(TurnContext);
-    
+
     return(
         <>
             <Repeat />
-            <ExitDoor />
-            {gameState === 1 || gameState === 2 ? 
+            <ExitDoor variant="game" />
+            {gameState === 1 || gameState === 2 ?
             <>
                 <TurnTextbox currentPlayer={currentPlayer} screenWidth={screenWidth} textBoxOwner={1}/>
                 <TurnTextbox currentPlayer={currentPlayer} screenWidth={screenWidth} textBoxOwner={2}/>
-            </> : <></> 
+            </> : <></>
             }
             <Board />
         </>

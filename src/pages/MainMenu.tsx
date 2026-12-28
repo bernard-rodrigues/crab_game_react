@@ -2,25 +2,31 @@ import { MenuButton } from "../components/MenuButton";
 
 export const MainMenu = () => {
     return(
-        <div className="w-screen h-screen flex flex-col items-center justify-evenly">
-            <div className="
-                animate-appear-from-up select-none
-                shadow-2xl border-2 border-main-text text-center
-                bg-linear-to-br from-slate-100 to-slate-50
+        <div className="h-full w-full flex flex-col items-center justify-center gap-10 md:gap-14 px-6">
+            <header className="
+                surface animate-appear-from-up
+                w-full max-w-lg rounded-[28px] px-8 pt-8 pb-6 md:px-10 md:pt-10 text-center
             ">
-                <h1 className="
-                    text-2xl md:text-5xl px-7 py-5 text-main-text "
-                >
-                    🦀CRAB GAME!🦀
+                <h1 className="font-display whitespace-nowrap text-3xl sm:text-4xl md:text-5xl text-ink flex items-center justify-center gap-2 md:gap-3">
+                    <span aria-hidden>🦀</span>
+                    <span>Crab Game!</span>
+                    <span aria-hidden>🦀</span>
                 </h1>
-                <p className="font-montserrat text-xs md:text-sm lg:text-md">Based on <a className="text-blue-600" href="https://www.happyjuice.games/" target="_blank">Lost In Play's</a> Crab Puzzle minigame</p>
-                <p className="font-montserrat mb-3 text-xs md:text-sm">Designed by <a className="text-blue-600"  href="https://bernard-rodrigues.github.io/portifolio/" target="_blank">Bernard Rodrigues</a></p>
-            </div>
-            <div className="flex flex-col gap-5 animate-appear-from-down">
-                <MenuButton title="Local 2P" gameState={1} isModal={false}/>
-                <MenuButton title="Versus CPU" gameState={5} isModal={false}/>
-                <MenuButton title="How to Play" gameState={3} isModal={false} />    
-            </div>
+                <div className="mt-6 pt-4 border-t border-line text-xs md:text-sm text-ink-soft leading-relaxed">
+                    <p>
+                        Based on <a className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="https://www.happyjuice.games/" target="_blank" rel="noreferrer">Lost in Play's</a> crab puzzle minigame
+                    </p>
+                    <p>
+                        Designed by <a className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="https://bernard-rodrigues.github.io/portifolio/" target="_blank" rel="noreferrer">Bernard Rodrigues</a>
+                    </p>
+                </div>
+            </header>
+
+            <nav aria-label="Game modes" className="w-full max-w-72 md:max-w-80 flex flex-col gap-4 animate-appear-from-down">
+                <MenuButton title="Two Players" gameState={1} isModal={false} />
+                <MenuButton title="Versus CPU" gameState={5} isModal={false} />
+                <MenuButton title="How to Play" gameState={3} isModal={false} />
+            </nav>
         </div>
     )
 }

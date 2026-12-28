@@ -1,7 +1,8 @@
+import { useCallback, useMemo } from "react";
 import type { CrabObject } from "../types/types";
 import { getAvailableSquares } from "../game/moves";
 
-interface Move {
+export interface Move {
     crabId: string;
     fromX: number;
     fromY: number;
@@ -503,45 +504,15 @@ export class CrabMinimaxAI {
     }
 }
 
-// Hook para usar a IA no componente Board
+// Hook para usar a IA no componente Board. Só escolhe o lance; o ritmo
+// visível (pensar, mostrar a peça, mover) fica com o tabuleiro.
 export const useAIPlayer = () => {
-    const ai = new CrabMinimaxAI();
-    
-    const makeAIMove = (
-        crabs: CrabObject[], 
-        aiPlayer: number, 
-        setCrabs: (updater: (prevCrabs: CrabObject[]) => CrabObject[]) => void,
-        togglePlayer: () => void,
-        maxDepth: number,
-        setIsAIThinking?: (isThinking: boolean) => void
-    ) => {
-        // Marca que a IA está "pensando" para evitar múltiplas jogadas
-        if (setIsAIThinking) setIsAIThinking(true);
-        
-        // Adiciona um pequeno delay para simular "pensamento" da IA
-        setTimeout(() => {
-            const bestMove = ai.getBestMove(crabs, aiPlayer, maxDepth);
-            
-            if (bestMove) {
-                // Aplica o movimento da IA
-                setCrabs((prevCrabs: CrabObject[]) => 
-                    prevCrabs.map(crab => 
-                        crab.id === bestMove.crabId 
-                            ? { ...crab, x: bestMove.toX, y: bestMove.toY, active: false }
-                            : crab
-                    )
-                );
-                
-                // Muda para o próximo jogador após o movimento
-                setTimeout(() => {
-                    togglePlayer();
-                    if (setIsAIThinking) setIsAIThinking(false);
-                }, 100);
-            } else {
-                if (setIsAIThinking) setIsAIThinking(false);
-            }
-        }, 800);
-    };
-    
-    return { makeAIMove };
+    const ai = useMemo(() => new CrabMinimaxAI(), []);
+
+    const chooseAIMove = useCallback(
+        (crabs: CrabObject[], aiPlayer: number, level: number) => ai.getBestMove(crabs, aiPlayer, level),
+        [ai],
+    );
+
+    return { chooseAIMove };
 };

@@ -1,103 +1,385 @@
 @import "tailwindcss";
 
-@theme{
-    --color-main-text: hsl(6, 10%, 19%);
-    --color-crab-blue-left: hsl(211, 100%, 60%);
-    --color-crab-blue-right: hsl(211, 100%, 40%);
-    --color-crab-red-left: hsl(354, 70%, 63%);
-    --color-crab-red-right: hsl(354, 70%, 43%);
-    
-    --font-ribeye: "Ribeye", serif;
-    --font-montserrat: "Montserrat", sans-serif;
+@theme {
+    /* Ink & surfaces */
+    --color-ink: hsl(14, 18%, 17%);
+    --color-ink-soft: hsl(14, 9%, 38%);
+    --color-paper: hsl(40, 45%, 98%);
+    --color-paper-deep: hsl(36, 32%, 91%);
+    --color-line: hsl(30, 22%, 84%);
 
-    --animate-appear-from-up-to-center: appearFromUpToCenter 0.5s ease-in-out forwards;
-    --animate-appear-from-up: appearFromUp 0.5s ease-in-out forwards;
-    --animate-appear-from-down: appearFromDown 0.5s ease-in-out forwards;
-    --animate-appear-from-down-no-opacity: appearFromDownNoOpacity 0.5s ease-in-out forwards;
-    --animate-appear: appear 0.5s ease-in-out forwards;
+    /* Board */
+    --color-sand-light: hsl(41, 56%, 92%);
+    --color-sand-dark: hsl(37, 40%, 83%);
 
-    @keyframes bounce {
-        0%, 100% {
-            transform: translateY(-2.5%) scale(0.9);
-            animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
-        }
-        50% {
-            transform:  scale(0.9);
-            animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
-        }
-    }
+    /* Players */
+    --color-crab-blue: hsl(211, 82%, 50%);
+    --color-crab-blue-deep: hsl(216, 74%, 34%);
+    --color-crab-red: hsl(354, 74%, 56%);
+    --color-crab-red-deep: hsl(350, 68%, 38%);
+    --color-gold: hsl(43, 100%, 56%);
+
+    --font-display: "Ribeye", Georgia, serif;
+    --font-body: "Figtree", system-ui, sans-serif;
+
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --animate-appear-from-up-to-center: appearFromUpToCenter 0.6s var(--ease-out-soft) forwards;
+    --animate-appear-from-up: appearFromUp 0.6s var(--ease-out-soft) forwards;
+    --animate-appear-from-down: appearFromDown 0.6s var(--ease-out-soft) forwards;
+    --animate-appear: appear 0.5s ease-out forwards;
 
     @keyframes appearFromUpToCenter {
-        0% {
-            transform: translateY(-100%);
-            opacity: 0;
-        }
-        100% {
-            transform: translateY(-50%);
-            opacity: 1;
-        }
+        0% { transform: translateY(-62%); opacity: 0; }
+        100% { transform: translateY(-50%); opacity: 1; }
     }
 
     @keyframes appearFromUp {
-        0% {
-            transform: translateY(-100%);
-            opacity: 0;
-        }
-        100% {
-            transform: translateY(0);
-            opacity: 1;
-        }
+        0% { transform: translateY(-24px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
     }
 
     @keyframes appearFromDown {
-        0% {
-            transform: translateY(100%);
-            opacity: 0;
-        }
-        100% {
-            transform: translateY(0);
-            opacity: 1;
-        }
+        0% { transform: translateY(24px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
     }
 
-    @keyframes appearFromDownNoOpacity {
-        0% {
-            transform: translateY(300%);
-        }
-        100% {
-            transform: translateY(0);
-        }
-    }
-
-    @keyframes appear{
-        0% {
-            opacity: 0;
-        }
-        100% {
-            opacity: 1;
-        }
+    @keyframes appear {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
     }
 }
 
-@keyframes winningPulse {
-    0%, 100% {
-        transform: scale(0.88);
-        filter: brightness(118%) saturate(125%);
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
     }
-    50% {
-        transform: scale(0.96);
-        filter: brightness(135%) saturate(145%);
+
+    body {
+        font-family: var(--font-body);
+        color: var(--color-ink);
+        background: var(--color-paper);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-ink);
+        outline-offset: 3px;
     }
 }
 
-@keyframes winningSquarePulse {
-    0%, 100% {
+@layer components {
+    /* Paper surface used by cards, panels and the modal. */
+    .surface {
+        background: linear-gradient(180deg, hsl(40, 50%, 99%), hsl(38, 38%, 96%));
+        border: 1px solid hsl(0, 0%, 100%, 0.8);
+        box-shadow:
+            inset 0 1px 0 hsl(0, 0%, 100%, 0.9),
+            0 1px 2px hsl(14, 30%, 18%, 0.06),
+            0 18px 40px -14px hsl(14, 35%, 18%, 0.32);
+    }
+
+    /* Buttons with a visible "edge", like a physical key. */
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        border-radius: 999px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        transition:
+            translate 0.15s var(--ease-out-soft),
+            box-shadow 0.15s var(--ease-out-soft),
+            background-color 0.15s ease;
+    }
+
+    .btn-paper {
+        color: var(--color-ink);
+        background: var(--color-paper);
+        box-shadow:
+            inset 0 1px 0 hsl(0, 0%, 100%),
+            0 3px 0 var(--color-line),
+            0 10px 22px -8px hsl(14, 35%, 18%, 0.35);
+    }
+
+    .btn-ink {
+        color: var(--color-paper);
+        background: var(--color-ink);
+        box-shadow:
+            inset 0 1px 0 hsl(0, 0%, 100%, 0.14),
+            0 3px 0 hsl(14, 22%, 8%),
+            0 10px 22px -8px hsl(14, 35%, 12%, 0.5);
+    }
+
+    @media (hover: hover) {
+        .btn-paper:hover { background: hsl(40, 60%, 99.5%); translate: 0 -1px; }
+        .btn-ink:hover { background: hsl(14, 16%, 22%); translate: 0 -1px; }
+    }
+
+    .btn:active { translate: 0 2px; }
+    .btn-paper:active {
+        box-shadow:
+            inset 0 1px 0 hsl(0, 0%, 100%),
+            0 1px 0 var(--color-line),
+            0 4px 10px -6px hsl(14, 35%, 18%, 0.35);
+    }
+    .btn-ink:active {
+        box-shadow:
+            inset 0 1px 0 hsl(0, 0%, 100%, 0.14),
+            0 1px 0 hsl(14, 22%, 8%),
+            0 4px 10px -6px hsl(14, 35%, 12%, 0.5);
+    }
+
+    /* Fades in and out symmetrically. When hidden, `visibility` flips only
+       after the fade ends, so the element is gone (no clicks, no focus, out
+       of the accessibility tree) without cutting the animation short. */
+    .fade-toggle {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition:
+            opacity 0.3s ease,
+            visibility 0s linear 0s,
+            translate 0.15s var(--ease-out-soft),
+            box-shadow 0.15s var(--ease-out-soft),
+            background-color 0.15s ease;
+
+        @starting-style {
+            opacity: 0;
+        }
+    }
+
+    .fade-toggle[data-hidden] {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            opacity 0.3s ease,
+            visibility 0s linear 0.3s;
+    }
+
+    /* ---------- Board ---------- */
+
+    .board-frame {
+        container-type: inline-size;
+        border-radius: clamp(16px, 3.4vmin, 30px);
+        padding: 2.4%;
+        background: linear-gradient(180deg, hsl(40, 50%, 99%), hsl(36, 34%, 92%));
+        box-shadow:
+            inset 0 1px 0 hsl(0, 0%, 100%),
+            inset 0 -4px 0 hsl(32, 26%, 84%),
+            0 2px 4px hsl(14, 35%, 18%, 0.1),
+            0 30px 60px -24px hsl(14, 40%, 18%, 0.45);
+    }
+
+    .board-grid {
+        position: relative;
+        border-radius: 1.8cqw;
+    }
+
+    /* Soft recessed edge over the squares; crabs are painted above it. */
+    .board-grid::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        box-shadow:
+            inset 0 0.35cqw 0.9cqw hsl(25, 40%, 22%, 0.22),
+            inset 0 0 0 1px hsl(30, 30%, 40%, 0.12);
+    }
+
+    .square {
+        position: relative;
+        background: var(--color-sand-light);
+    }
+
+    .square[data-dark] {
+        background: var(--color-sand-dark);
+    }
+
+    .square:nth-child(1) { border-top-left-radius: 1.8cqw; }
+    .square:nth-child(6) { border-top-right-radius: 1.8cqw; }
+    .square:nth-child(31) { border-bottom-left-radius: 1.8cqw; }
+    .square:nth-child(36) { border-bottom-right-radius: 1.8cqw; }
+
+    .square[data-available] { cursor: pointer; }
+
+    /* Move hint: a small marker that grows when the swipe points to it. */
+    .square-hint {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 26%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        translate: -50% -50%;
+        background: var(--hint-color);
+        opacity: 0;
+        scale: 0;
+        transition: scale 0.25s var(--ease-out-soft), opacity 0.25s ease, width 0.25s var(--ease-out-soft);
+        pointer-events: none;
+    }
+
+    .square[data-available] .square-hint {
         opacity: 0.45;
-        transform: scale(0.88);
+        scale: 1;
     }
-    50% {
-        opacity: 0.75;
-        transform: scale(0.94);
+
+    .square[data-swipe-target] .square-hint {
+        width: 64%;
+        opacity: 0.3;
+        scale: 1;
+        box-shadow: inset 0 0 0 0.5cqw var(--hint-color);
     }
+
+    .square-win {
+        position: absolute;
+        inset: 7%;
+        border-radius: 24%;
+        background: radial-gradient(closest-side, hsl(45, 100%, 66%, 0.85), hsl(43, 100%, 56%, 0.35));
+        animation: squareWin 0.9s ease-in-out infinite;
+        pointer-events: none;
+    }
+
+    /* Last move: a ring where the piece left and a tint where it landed,
+       in the mover's color, so the opponent's play is easy to follow. */
+    .square[data-last-from]::before,
+    .square[data-last-to]::before {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+    }
+
+    .square[data-last-from]::before {
+        left: 50%;
+        top: 50%;
+        width: 38%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        translate: -50% -50%;
+        box-shadow: inset 0 0 0 0.45cqw var(--last-color);
+        opacity: 0.55;
+    }
+
+    .square[data-last-to]::before {
+        inset: 0;
+        border-radius: inherit;
+        background: var(--last-color);
+        opacity: 0.16;
+    }
+
+    /* ---------- Crabs (game tokens) ----------
+       Flat, matte pieces. Each layer animates a single concern so they
+       never fight:
+       .crab        -> board position (left/top)
+       .crab-float  -> idle bobbing of the current player's pieces
+       .crab-token  -> selection / hover scale */
+
+    .crab {
+        position: absolute;
+        width: calc(100% / 6);
+        height: calc(100% / 6);
+        z-index: 1;
+        touch-action: none;
+        user-select: none;
+        transition:
+            left 0.45s var(--ease-out-soft),
+            top 0.45s var(--ease-out-soft);
+    }
+
+    .crab[data-player="1"] { --c-base: var(--color-crab-blue); }
+    .crab[data-player="2"] { --c-base: var(--color-crab-red); }
+
+    .crab[data-active] { z-index: 3; }
+    .crab[data-winning] { z-index: 2; }
+
+    .crab-float {
+        position: absolute;
+        inset: 0;
+    }
+
+    .crab-token {
+        position: absolute;
+        inset: 13%;
+        border-radius: 50%;
+        background: var(--c-base);
+        transition:
+            scale 0.25s var(--ease-out-soft),
+            filter 0.3s ease;
+    }
+
+    /* Selection ring, in the piece's own color, offset from the piece. */
+    .crab-token::after {
+        content: "";
+        position: absolute;
+        inset: -14%;
+        border-radius: 50%;
+        border: 0.45cqw solid var(--c-base);
+        opacity: 0;
+        scale: 0.85;
+        transition: opacity 0.2s ease, scale 0.25s var(--ease-out-soft);
+    }
+
+    .crab-ring {
+        position: absolute;
+        inset: 5%;
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+        border: 0.6cqw solid var(--color-gold);
+    }
+
+    /* Current player's pieces breathe in sync. */
+    .crab[data-turn] .crab-float { animation: crabFloat 1.8s ease-in-out infinite; }
+
+    @media (hover: hover) {
+        .crab[data-turn]:not([data-active]):hover { cursor: pointer; }
+        .crab[data-turn]:not([data-active]):hover .crab-token { scale: 1.05; }
+    }
+
+    .crab[data-active] { cursor: grab; }
+    .crab[data-active] .crab-token { scale: 1.06; }
+    .crab[data-active] .crab-token::after { opacity: 0.7; scale: 1; }
+
+    .crab[data-winning] .crab-float { animation: crabWin 0.9s ease-in-out infinite; }
+    .crab[data-winning] .crab-ring { animation: crabRing 0.9s ease-in-out infinite; }
+
+    .crab[data-dim] .crab-token { background: color-mix(in oklab, var(--c-base) 45%, var(--color-sand-light)); }
 }
 
+@keyframes crabFloat {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -3.5%; }
+}
+
+@keyframes thinkingDot {
+    0%, 80%, 100% { opacity: 0.25; }
+    40% { opacity: 1; }
+}
+
+@keyframes crabWin {
+    0%, 100% { scale: 1; translate: 0 0; }
+    50% { scale: 1.06; translate: 0 -4%; }
+}
+
+@keyframes crabRing {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+
+@keyframes squareWin {
+    0%, 100% { opacity: 0.55; scale: 0.92; }
+    50% { opacity: 0.95; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
