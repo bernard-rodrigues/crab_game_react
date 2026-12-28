@@ -52,7 +52,7 @@ To start the development server:
 ```bash
 npm run dev
 ```
-Open your browser and navigate to the address shown in the terminal (usually `http://localhost:5173/crab_game_react/`).
+Open your browser and navigate to the address shown in the terminal (usually `http://localhost:5173`).
 
 ## 🏗 Execution (Production)
 To build the project for production:
@@ -65,11 +65,13 @@ npm run preview
 ```
 
 ## 🚢 Deployment
-The project is configured for deployment to GitHub Pages. To deploy:
+The live version runs on Vercel at https://crab-game-react.vercel.app/, built from `main` and served from the domain root.
+
+There is also a GitHub Pages deploy:
 ```bash
 npm run deploy
 ```
-*Note: the app is served from `/crab_game_react/`. If you deploy elsewhere, update both `homepage` in `package.json` and `base` in `vite.config.ts`; if they disagree with the real URL, the page loads blank.*
+*Note: GitHub Pages serves the app from `/crab_game_react/`, so `predeploy` builds with `--base=/crab_game_react/`. Everything else (dev, `npm run build`, Vercel) uses the root path set in `vite.config.ts`. If the base disagrees with the real URL, the page loads blank.*
 
 ## 🧠 AI Logic Details
 The AI opponent implements the **Minimax Algorithm** with **Alpha-Beta Pruning** to search for optimal moves. The decision-making process is guided by a heuristic evaluation function that weights:
