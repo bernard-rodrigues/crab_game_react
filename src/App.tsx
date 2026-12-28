@@ -1,88 +1,61 @@
-import { useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { TurnContext } from "./contexts/TurnContext";
 import { InGame } from "./pages/InGame";
 import { MainMenu } from "./pages/MainMenu";
 import { HowToPlay } from "./pages/HowToPlay";
 import { LevelSelect } from "./pages/LevelSelect";
+import { GAME_STATE, isPlayingState } from "./constants/constants";
+import type { GameState } from "./constants/constants";
+
+const drawFirstPlayer = () => (Math.random() < 0.5 ? 1 : 2);
 
 export const App = () => {
-  const [screenWidth, setScreenWidth] = useState(window.innerWidth);
-  const [currentPlayer, setCurrentPlayer] = useState(() => Math.random() < 0.5 ? 1 : 2);
-
-  // 0: not started 
-  // 1: local
-  // 2: vs CPU
-  // 3: how to play
-  // 4: game over
-  // 5: level select
-  const [gameState, setGameState] = useState(0);
+  const [currentPlayer, setCurrentPlayer] = useState(drawFirstPlayer);
+  const [gameState, setGameState] = useState<GameState>(GAME_STATE.MENU);
   const [isAIMode, setIsAIMode] = useState(false);
   const [aiLevel, setAILevel] = useState(1);
-  // Idle: CPU vs CPU, both sides on Expert. Only meaningful with isAIMode.
   const [isIdleMode, setIsIdleMode] = useState(false);
-  // Incremented on every "New game" request; the board resets once per bump.
   const [reset, setReset] = useState(0);
 
-  useEffect(() => {
-    const handleResize = () => {
-      setScreenWidth(window.innerWidth);
-    };
-
-    window.addEventListener("resize", handleResize);
-    
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
+  // Functional update: callers such as the AI timeout may hold a stale
+  // `currentPlayer` from an older render.
+  const togglePlayer = useCallback(() => {
+    setCurrentPlayer(player => player === 1 ? 2 : 1);
   }, []);
 
-  const togglePlayer = () => {
-    // Functional update: callers such as the AI timeout may hold a stale
-    // `currentPlayer` from an older render.
-    setCurrentPlayer(player => player === 1 ? 2 : 1);
-  };
-
-  const randomizePlayer = () => {
-    setCurrentPlayer(Math.random() < 0.5 ? 1 : 2); // Randomly assign starting player
-  }
-
-  const handleGameStateChange = (newState: number) => {
-    if(newState === 1 || newState === 2){
-      randomizePlayer();
+  const handleGameStateChange = useCallback((newState: GameState) => {
+    if (isPlayingState(newState)) {
+      setCurrentPlayer(drawFirstPlayer());
+      setIsAIMode(newState === GAME_STATE.CPU);
     }
     setGameState(newState);
-  };
+  }, []);
 
-  const handleIsAIMode = (state: boolean) => {
-    setIsAIMode(state);
-  };
-
-  const handleAILevel = (level: number) => {
-    setAILevel(level);
-  }
-
-  const isPlaying = gameState === 1 || gameState === 2;
-
-  const handleReset = () => {
+  // Used by "New game" and "Play again": same mode, new draw, fresh board.
+  const startNewGame = useCallback(() => {
+    setCurrentPlayer(drawFirstPlayer());
     setReset(count => count + 1);
-  }
-  
+    setGameState(isAIMode ? GAME_STATE.CPU : GAME_STATE.LOCAL);
+  }, [isAIMode]);
+
+  const contextValue = useMemo(() => ({
+    currentPlayer,
+    togglePlayer,
+    gameState,
+    handleGameStateChange,
+    startNewGame,
+    isAIMode,
+    aiLevel,
+    handleAILevel: setAILevel,
+    isIdleMode,
+    handleIdleMode: setIsIdleMode,
+    reset,
+  }), [currentPlayer, togglePlayer, gameState, handleGameStateChange, startNewGame, isAIMode, aiLevel, isIdleMode, reset]);
+
+  const isPlaying = isPlayingState(gameState);
+
   return (
-    <TurnContext.Provider value={{
-      currentPlayer,
-      randomizePlayer,
-      togglePlayer,
-      screenWidth,
-      gameState,
-      handleGameStateChange,
-      isAIMode,
-      handleIsAIMode,
-      aiLevel,
-      isIdleMode,
-      handleIdleMode: setIsIdleMode,
-      handleAILevel,
-      reset,
-      handleReset
-    }}>
+    <TurnContext.Provider value={contextValue}>
       <main className="relative h-dvh w-screen overflow-clip font-body text-ink select-none">
         {/*
           Two full-screen halves on a 200vw strip. Only `transform` moves, so
@@ -103,9 +76,9 @@ export const App = () => {
         </div>
 
         <div className="relative z-10 h-full w-full">
-          {gameState === 0
-            ? <MainMenu /> : gameState === 3
-            ? <HowToPlay /> : gameState === 5
+          {gameState === GAME_STATE.MENU
+            ? <MainMenu /> : gameState === GAME_STATE.HOW_TO_PLAY
+            ? <HowToPlay /> : gameState === GAME_STATE.LEVEL_SELECT
             ? <LevelSelect /> : <InGame />
           }
         </div>

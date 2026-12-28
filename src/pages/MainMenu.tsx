@@ -1,4 +1,5 @@
 import { MenuButton } from "../components/MenuButton";
+import { GAME_STATE } from "../constants/constants";
 
 export const MainMenu = () => {
     return(
@@ -23,9 +24,9 @@ export const MainMenu = () => {
             </header>
 
             <nav aria-label="Game modes" className="w-full max-w-72 md:max-w-80 flex flex-col gap-4 animate-appear-from-down">
-                <MenuButton title="Two Players" gameState={1} isModal={false} />
-                <MenuButton title="Versus CPU" gameState={5} isModal={false} />
-                <MenuButton title="How to Play" gameState={3} isModal={false} />
+                <MenuButton title="Two Players" gameState={GAME_STATE.LOCAL} isModal={false} />
+                <MenuButton title="Versus CPU" gameState={GAME_STATE.LEVEL_SELECT} isModal={false} />
+                <MenuButton title="How to Play" gameState={GAME_STATE.HOW_TO_PLAY} isModal={false} />
             </nav>
         </div>
     )

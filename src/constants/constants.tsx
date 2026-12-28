@@ -1,21 +1,34 @@
 import type { CrabObject } from "../types/types"
 
-export const BOARD_SIZE = 6;
+/** Screens and phases of the app. */
+export const GAME_STATE = {
+    MENU: 0,
+    LOCAL: 1,
+    CPU: 2,
+    HOW_TO_PLAY: 3,
+    GAME_OVER: 4,
+    LEVEL_SELECT: 5,
+} as const;
+
+export type GameState = typeof GAME_STATE[keyof typeof GAME_STATE];
+
+export const isPlayingState = (state: GameState) =>
+    state === GAME_STATE.LOCAL || state === GAME_STATE.CPU;
 
 export const crabsStart: CrabObject[] = [
-    {x: 0, y: 0, player: 1, active: false, id: "11"},
-    {x: 3, y: 0, player: 1, active: false, id: "12"},
-    {x: 5, y: 2, player: 1, active: false, id: "13"},
-    {x: 0, y: 3, player: 1, active: false, id: "14"},
-    {x: 2, y: 5, player: 1, active: false, id: "15"},
-    {x: 5, y: 5, player: 1, active: false, id: "16"},
+    {x: 0, y: 0, player: 1, id: "11"},
+    {x: 3, y: 0, player: 1, id: "12"},
+    {x: 5, y: 2, player: 1, id: "13"},
+    {x: 0, y: 3, player: 1, id: "14"},
+    {x: 2, y: 5, player: 1, id: "15"},
+    {x: 5, y: 5, player: 1, id: "16"},
 
-    {x: 2, y: 0, player: 2, active: false, id: "21"},
-    {x: 5, y: 0, player: 2, active: false, id: "22"},
-    {x: 0, y: 2, player: 2, active: false, id: "23"},
-    {x: 5, y: 3, player: 2, active: false, id: "24"},
-    {x: 0, y: 5, player: 2, active: false, id: "25"},
-    {x: 3, y: 5, player: 2, active: false, id: "26"},
+    {x: 2, y: 0, player: 2, id: "21"},
+    {x: 5, y: 0, player: 2, id: "22"},
+    {x: 0, y: 2, player: 2, id: "23"},
+    {x: 5, y: 3, player: 2, id: "24"},
+    {x: 0, y: 5, player: 2, id: "25"},
+    {x: 3, y: 5, player: 2, id: "26"},
 ];
 
 export const levels = ["Easy", "Normal", "Hard", "Expert"];

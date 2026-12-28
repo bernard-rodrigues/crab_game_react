@@ -2,9 +2,12 @@ import { useContext } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CrabObject } from "../types/types"
 import { TurnContext } from "../contexts/TurnContext";
+import { isPlayingState } from "../constants/constants";
 
 interface CrabProps{
     crab: CrabObject
+    /** Selected by the player, or chosen by the CPU and about to move. */
+    isSelected: boolean
     isWinningCrab?: boolean
     isGameOver?: boolean
     handleCrabActiveFunction: (crab: CrabObject) => void
@@ -23,9 +26,8 @@ interface CrabProps{
 export const Crab = (props: CrabProps) => {
     const {currentPlayer, gameState} = useContext(TurnContext);
 
-    const isPlaying = gameState === 1 || gameState === 2;
-    const isTurn = isPlaying && !props.isGameOver && props.crab.player === currentPlayer;
-    const isActive = props.crab.active && !props.isWinningCrab;
+    const isTurn = isPlayingState(gameState) && !props.isGameOver && props.crab.player === currentPlayer;
+    const isActive = props.isSelected && !props.isWinningCrab;
 
     return(
         <div

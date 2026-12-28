@@ -18,14 +18,15 @@ The game board consists of a 6x6 grid. Each player controls a set of crabs. Crab
 
 ## ✨ Key Features
 - **Two Player Mode:** Compete against a friend locally.
-- **AI Opponent:** Play against a Minimax-based AI with multiple difficulty levels.
-- **Intuitive Movement:** Visual indicators show available moves when a crab is selected.
+- **AI Opponent:** Play against a Minimax-based AI with four difficulty levels (Easy to Expert). Its turn is paced so you can follow it: it thinks, shows the piece it picked and the target, then moves.
+- **Idle Mode:** Sit back and watch two Expert CPUs play each other.
+- **Intuitive Movement:** Tap a crab and a target square, or swipe the crab in a direction. Visual indicators show available moves, and the last move stays marked.
 - **Win Detection:** Automatic detection of horizontal and vertical winning lines.
 - **Responsive Design:** Optimized for various screen sizes, from mobile to desktop.
 
 ## 🛠 Tech Stack
 - **Framework:** [React 19](https://react.dev/) (TypeScript)
-- **Styling:** [Tailwind CSS 4](https://tailwindcss.com/) & [Material UI (MUI)](https://mui.com/)
+- **Styling:** [Tailwind CSS 4](https://tailwindcss.com/)
 - **Bundler:** [Vite](https://vitejs.dev/)
 - **State Management:** React Context API
 - **Deployment:** GitHub Pages
@@ -51,7 +52,7 @@ To start the development server:
 ```bash
 npm run dev
 ```
-Open your browser and navigate to the address shown in the terminal (usually `http://localhost:5173`).
+Open your browser and navigate to the address shown in the terminal (usually `http://localhost:5173/crab_game_react/`).
 
 ## 🏗 Execution (Production)
 To build the project for production:
@@ -68,13 +69,15 @@ The project is configured for deployment to GitHub Pages. To deploy:
 ```bash
 npm run deploy
 ```
-*Note: Ensure the `homepage` field in `package.json` matches your deployment URL.*
+*Note: the app is served from `/crab_game_react/`. If you deploy elsewhere, update both `homepage` in `package.json` and `base` in `vite.config.ts`; if they disagree with the real URL, the page loads blank.*
 
 ## 🧠 AI Logic Details
 The AI opponent implements the **Minimax Algorithm** with **Alpha-Beta Pruning** to search for optimal moves. The decision-making process is guided by a heuristic evaluation function that weights:
 - **Immediate Win/Loss:** Highest priority to secure a win or block an opponent's winning move.
 - **Line Formation:** Scoring for 2 or 3 crabs in a row that can potentially lead to a win.
 - **Mobility:** Calculating available moves to maximize its own options while restricting the opponent.
+
+Internally the search works on a flat 36-cell board, applying and undoing moves in place, so even the Expert level decides in a few milliseconds and never stalls the animations. Lower levels also have a chance to miss wins, miss blocks or play a distracted move, so they play like people rather than engines.
 
 ---
 Built with ❤️ by [Bernard Rodrigues](https://github.com/bernard-rodrigues)
