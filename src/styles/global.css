@@ -396,6 +396,20 @@
     .crab[data-winning] .crab-ring { animation: crabRing 0.9s ease-in-out infinite; }
 
     .crab[data-dim] .crab-token { background: color-mix(in oklab, var(--c-base) 45%, var(--color-sand-light)); }
+
+    /* Board setup: a piece waits invisible, then pops in when revealed.
+       No fill mode, so once it ends the token is back under the normal
+       hover/selection scale rules. */
+    .crab-token { animation: crabPop 0.34s var(--ease-out-soft); }
+    .crab[data-hidden] { pointer-events: none; }
+    .crab[data-hidden] .crab-token { scale: 0; animation: none; }
+}
+
+@keyframes crabPop {
+    0% { scale: 0; }
+    55% { scale: 1.18; }
+    80% { scale: 0.96; }
+    100% { scale: 1; }
 }
 
 @keyframes crabFloat {

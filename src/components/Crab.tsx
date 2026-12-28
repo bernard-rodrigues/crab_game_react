@@ -10,6 +10,8 @@ interface CrabProps{
     isSelected: boolean
     isWinningCrab?: boolean
     isGameOver?: boolean
+    /** Not on the board yet: the setup animation has not reached it. */
+    isHidden: boolean
     handleCrabActiveFunction: (crab: CrabObject) => void
     handlePointerDownFunction: (crab: CrabObject, event: ReactPointerEvent<HTMLDivElement>) => void
     handlePointerMoveFunction: (event: ReactPointerEvent<HTMLDivElement>) => void
@@ -24,9 +26,9 @@ interface CrabProps{
  * overwrite each other.
  */
 export const Crab = (props: CrabProps) => {
-    const {currentPlayer, gameState} = useContext(TurnContext);
+    const {currentPlayer, gameState, isBoardReady} = useContext(TurnContext);
 
-    const isTurn = isPlayingState(gameState) && !props.isGameOver && props.crab.player === currentPlayer;
+    const isTurn = isPlayingState(gameState) && isBoardReady && !props.isGameOver && props.crab.player === currentPlayer;
     const isActive = props.isSelected && !props.isWinningCrab;
 
     return(
@@ -37,6 +39,7 @@ export const Crab = (props: CrabProps) => {
             data-active={isActive || undefined}
             data-winning={props.isWinningCrab || undefined}
             data-dim={(props.isGameOver && !props.isWinningCrab) || undefined}
+            data-hidden={props.isHidden || undefined}
             style={{
                 left: `${(props.crab.x / 6) * 100}%`,
                 top: `${(props.crab.y / 6) * 100}%`,

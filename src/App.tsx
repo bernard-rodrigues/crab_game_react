@@ -18,6 +18,9 @@ export const App = () => {
   const [aiLevel, setAILevel] = useState(1);
   const [isIdleMode, setIsIdleMode] = useState(false);
   const [reset, setReset] = useState(0);
+  // Every match opens with the board being set up (see Board); until it is
+  // done the background stays centered and nobody has the turn.
+  const [isBoardReady, setIsBoardReady] = useState(false);
 
   // Functional update: callers such as the AI timeout may hold a stale
   // `currentPlayer` from an older render.
@@ -29,6 +32,7 @@ export const App = () => {
     if (isPlayingState(newState)) {
       setCurrentPlayer(drawFirstPlayer());
       setIsAIMode(newState === GAME_STATE.CPU);
+      setIsBoardReady(false);
     }
     setGameState(newState);
   }, []);
@@ -37,8 +41,11 @@ export const App = () => {
   const startNewGame = useCallback(() => {
     setCurrentPlayer(drawFirstPlayer());
     setReset(count => count + 1);
+    setIsBoardReady(false);
     setGameState(isAIMode ? GAME_STATE.CPU : GAME_STATE.LOCAL);
   }, [isAIMode]);
+
+  const handleBoardReady = useCallback(() => setIsBoardReady(true), []);
 
   const contextValue = useMemo(() => ({
     currentPlayer,
@@ -52,7 +59,9 @@ export const App = () => {
     isIdleMode,
     handleIdleMode: setIsIdleMode,
     reset,
-  }), [currentPlayer, togglePlayer, gameState, handleGameStateChange, startNewGame, isAIMode, aiLevel, isIdleMode, reset]);
+    isBoardReady,
+    handleBoardReady,
+  }), [currentPlayer, togglePlayer, gameState, handleGameStateChange, startNewGame, isAIMode, aiLevel, isIdleMode, reset, isBoardReady, handleBoardReady]);
 
   const isPlaying = isPlayingState(gameState);
   const isMatchScreen = isPlaying || gameState === GAME_STATE.GAME_OVER;
@@ -70,7 +79,7 @@ export const App = () => {
           className="pointer-events-none absolute inset-y-0 left-0 z-0 flex w-[200vw] transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)]"
           style={{
             transform: `translateX(${
-              isPlaying ? (currentPlayer === 1 ? "0" : "-100vw") : "-50vw"
+              isPlaying && isBoardReady ? (currentPlayer === 1 ? "0" : "-100vw") : "-50vw"
             })`,
           }}
         >

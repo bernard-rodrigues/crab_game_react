@@ -45,6 +45,24 @@ const AI_PASS_TURN_MS = 500;
 // Destaca a linha vencedora antes de abrir o modal de vitória.
 const VICTORY_MODAL_DELAY_MS = 1400;
 
+// Montagem do tabuleiro no início de cada partida: as peças surgem uma a
+// uma, em ordem aleatória. O primeiro pop espera o tabuleiro quase terminar
+// de entrar; o intervalo varia um pouco para soar orgânico (e fica acima
+// dos 60ms em que o som repetido é descartado).
+const SETUP_FIRST_POP_MS = 450;
+const SETUP_POP_MIN_MS = 70;
+const SETUP_POP_JITTER_MS = 30;
+const SETUP_SETTLE_MS = 450;
+
+const shuffle = <T,>(items: T[]) => {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+};
+
 const SWIPE_THRESHOLD = 24;
 
 const SQUARE_IDS = Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (_, id) => id);
@@ -64,7 +82,8 @@ export const Board = () => {
         isIdleMode,
         togglePlayer,
         handleGameStateChange,
-        reset,
+        isBoardReady,
+        handleBoardReady,
     } = useContext(TurnContext);
 
     const [currentMessage, setCurrentMessage] = useState("");
@@ -76,6 +95,10 @@ export const Board = () => {
     const [swipeTarget, setSwipeTarget] = useState<BoardPosition | null>(null);
     const [lastMove, setLastMove] = useState<LastMove | null>(null);
     const [aiPreview, setAIPreview] = useState<AIPreview | null>(null);
+
+    // Ordem (sorteada por partida) em que as peças surgem, e quantas já surgiram.
+    const [popOrder] = useState(() => shuffle(crabsStart));
+    const [poppedCount, setPoppedCount] = useState(0);
 
     // A vitória é consequência das posições; derivá-la evita guardar o
     // mesmo fato em dois estados que podem divergir.
@@ -92,7 +115,7 @@ export const Board = () => {
 
     // No modo Idle os dois lados são CPU; nos demais, só o vermelho.
     const isCPUTurn = isAIMode && (isIdleMode || currentPlayer === AI_PLAYER);
-    const isHumanTurn = isPlayingState(gameState) && !isCPUTurn && !isGameOver;
+    const isHumanTurn = isPlayingState(gameState) && isBoardReady && !isCPUTurn && !isGameOver;
 
     const { chooseAIMove } = useAIPlayer();
 
@@ -107,24 +130,40 @@ export const Board = () => {
         setSwipeTarget(null);
     };
 
-    // Reset game board for any new game
+    // Montagem: cada nova partida monta um Board novo (key no InGame), que
+    // faz as peças surgirem e só então libera o primeiro turno. Sair ou
+    // começar outra partida no meio desmonta o Board e cancela o restante.
     useEffect(() => {
-        if (!isPlayingState(gameState)) return;
-        setCrabs(crabsStart);
-        setSelectedCrabId(null);
-        setAvailableSquares([]);
-        setSwipeTarget(null);
-        setLastMove(null);
-        setModalOpen(false);
-        playSound("start");
-    }, [gameState, reset]);
+        const timeouts: number[] = [];
+        let time = SETUP_FIRST_POP_MS;
+
+        popOrder.forEach((_crab, index) => {
+            timeouts.push(window.setTimeout(() => {
+                setPoppedCount(index + 1);
+                playSound("pop");
+            }, time));
+            time += SETUP_POP_MIN_MS + Math.random() * SETUP_POP_JITTER_MS;
+        });
+
+        timeouts.push(window.setTimeout(() => {
+            handleBoardReady();
+            playSound("start");
+        }, time - SETUP_POP_MIN_MS + SETUP_SETTLE_MS));
+
+        return () => timeouts.forEach(id => window.clearTimeout(id));
+    }, [popOrder, handleBoardReady]);
+
+    const poppedIds = useMemo(
+        () => new Set(popOrder.slice(0, poppedCount).map(crab => crab.id)),
+        [popOrder, poppedCount],
+    );
 
     // Turno da CPU em etapas visíveis: pensa, mostra a peça escolhida e o
     // destino, move e só então passa a vez. O cleanup cancela tudo que
     // estiver pendente quando a partida muda (reset, novo jogo, vitória,
     // saída), então um lance pensado para um estado antigo nunca é aplicado.
     useEffect(() => {
-        if (gameState !== GAME_STATE.CPU || !isCPUTurn) return;
+        if (gameState !== GAME_STATE.CPU || !isBoardReady || !isCPUTurn) return;
         const cpuPlayer = currentPlayer;
 
         const timeouts: number[] = [];
@@ -165,7 +204,7 @@ export const Board = () => {
             timeouts.forEach(id => window.clearTimeout(id));
             setAIPreview(null);
         };
-    }, [gameState, isCPUTurn, currentPlayer, aiLevel, reset, chooseAIMove, togglePlayer]);
+    }, [gameState, isBoardReady, isCPUTurn, currentPlayer, aiLevel, chooseAIMove, togglePlayer]);
 
     // Fim de jogo: congela o tabuleiro, destaca a linha vencedora e só
     // depois abre o modal. Um reset limpa as peças e cancela o modal.
@@ -376,6 +415,7 @@ export const Board = () => {
                     isSelected={crab.id === highlightedCrabId}
                     isWinningCrab={winningPositions.some(position => samePosition(position, crab))}
                     isGameOver={isGameOver}
+                    isHidden={!poppedIds.has(crab.id)}
                     handleCrabActiveFunction={handleCrabSelection}
                     handlePointerDownFunction={handleCrabPointerDown}
                     handlePointerMoveFunction={handleCrabPointerMove}

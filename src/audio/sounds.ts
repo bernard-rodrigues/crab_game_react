@@ -20,6 +20,7 @@ export type SoundName =
     | "menu"     // main menu appears
     | "click"    // menu / control buttons
     | "page"     // tutorial step changes
+    | "pop"      // a piece pops onto the board while it is being set up
     | "start"    // a match begins
     | "select"   // a piece is picked up
     | "move"     // a piece lands
@@ -104,8 +105,20 @@ const RECIPES: Record<SoundName, (player?: number) => Recipe> = {
         ],
     }),
 
-    // Rising C-major arpeggio of soft plucks; waits a moment so it follows
-    // the button click.
+    // A little bubble: a quick upward chirp at a random pentatonic pitch,
+    // so a run of pops sounds playful but still musical.
+    pop: () => {
+        const scale = [NOTE.C5, NOTE.D5, NOTE.E5, NOTE.G5, NOTE.A5, NOTE.C6];
+        const freq = scale[Math.floor(Math.random() * scale.length)];
+        return {
+            reverb: 0.15,
+            voices: [
+                { freq, ratio: 1, index: 0.3, indexEnd: 0.05, attack: 0.002, decay: 0.09, gain: 0.2, glide: 1.45, glideTime: 0.03 },
+            ],
+        };
+    },
+
+    // Rising C-major arpeggio of soft plucks: the board is set, play begins.
     start: () => ({
         reverb: 0.3,
         voices: [
