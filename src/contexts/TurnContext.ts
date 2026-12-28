@@ -15,8 +15,11 @@ interface TurnContextProps{
   /** Idle: CPU vs CPU, both sides on Expert. Only meaningful with isAIMode. */
   isIdleMode: boolean
   handleIdleMode: (state: boolean) => void
-  /** Bumped on every new game; the board resets once per bump. */
+  /** Bumped on every new game; the board is rebuilt once per bump. */
   reset: number
+  /** False while the pieces pop onto a fresh board; nobody can play yet. */
+  isBoardReady: boolean
+  handleBoardReady: () => void
 }
 
 export const TurnContext = createContext({} as TurnContextProps);

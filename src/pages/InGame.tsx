@@ -6,16 +6,18 @@ import { NewGameButton } from "../components/NewGameButton";
 import { isPlayingState } from "../constants/constants";
 
 export const InGame = () => {
-    const {currentPlayer, gameState} = useContext(TurnContext);
+    const {currentPlayer, gameState, isBoardReady, reset} = useContext(TurnContext);
 
     return(
         <>
             <NewGameButton />
-            {isPlayingState(gameState) && <>
+            {isPlayingState(gameState) && isBoardReady && <>
                 <TurnTextbox currentPlayer={currentPlayer} textBoxOwner={1}/>
                 <TurnTextbox currentPlayer={currentPlayer} textBoxOwner={2}/>
             </>}
-            <Board />
+            {/* A new key per game: the board starts over from scratch, and
+                anything still pending from the previous game is cancelled. */}
+            <Board key={reset} />
         </>
     );
 }
