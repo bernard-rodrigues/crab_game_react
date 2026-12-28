@@ -11,8 +11,8 @@ interface TurnContextProps{
   handleIsAIMode: (state: boolean) => void
   aiLevel: number
   handleAILevel: (level: number) => void
-  reset: boolean
-  handleReset: (state: boolean) => void
+  reset: number
+  handleReset: () => void
 }
 
 export const TurnContext = createContext({} as TurnContextProps);

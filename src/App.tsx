@@ -18,7 +18,8 @@ export const App = () => {
   const [gameState, setGameState] = useState(0);
   const [isAIMode, setIsAIMode] = useState(false);
   const [aiLevel, setAILevel] = useState(1);
-  const [reset, setReset] = useState(false);
+  // Incremented on every "New game" request; the board resets once per bump.
+  const [reset, setReset] = useState(0);
 
   useEffect(() => {
     const handleResize = () => {
@@ -33,7 +34,9 @@ export const App = () => {
   }, []);
 
   const togglePlayer = () => {
-    setCurrentPlayer(currentPlayer === 1 ? 2 : 1); 
+    // Functional update: callers such as the AI timeout may hold a stale
+    // `currentPlayer` from an older render.
+    setCurrentPlayer(player => player === 1 ? 2 : 1);
   };
 
   const randomizePlayer = () => {
@@ -55,8 +58,10 @@ export const App = () => {
     setAILevel(level);
   }
 
-  const handleReset = (state: boolean) =>{
-    setReset(state);
+  const isPlaying = gameState === 1 || gameState === 2;
+
+  const handleReset = () => {
+    setReset(count => count + 1);
   }
   
   return (
@@ -74,20 +79,32 @@ export const App = () => {
       reset,
       handleReset
     }}>
-      <main 
-        className="relative h-screen w-screen font-ribeye transition-all duration-500 overflow-hidden"
-        style={{
-          backgroundImage: "linear-gradient(to right, hsl(211, 100%, 80%) 0%, hsl(211, 100%, 65%) 50%, hsl(354, 70%, 68%) 50%, hsl(354, 70%, 83%) 100%)",
-          backgroundSize: gameState === 1 || gameState === 2 ? "200% 100%" : "100% 100%",
-          backgroundPosition: `${currentPlayer === 1 ? "0% 0%" : "100% 0%"}`
-        }}
-      >
-        {gameState === 0
-          ? <MainMenu /> : gameState === 3
-          ? <HowToPlay /> : gameState === 5
-          ? <LevelSelect /> : <InGame />
-        }
+      <main className="relative h-dvh w-screen overflow-clip font-body text-ink select-none">
+        {/*
+          Two full-screen halves on a 200vw strip. Only `transform` moves, so
+          the divider always travels in one direction: centered on menus,
+          sliding fully to the side of the player whose turn it is.
+        */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 z-0 flex w-[200vw] transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)]"
+          style={{
+            transform: `translateX(${
+              isPlaying ? (currentPlayer === 1 ? "0" : "-100vw") : "-50vw"
+            })`,
+          }}
+        >
+          <div className="h-full w-screen bg-[radial-gradient(120%_80%_at_30%_0%,hsl(205,100%,90%),transparent_60%),linear-gradient(to_right,hsl(207,92%,82%),hsl(211,84%,70%))]" />
+          <div className="h-full w-screen bg-[radial-gradient(120%_80%_at_70%_0%,hsl(10,100%,92%),transparent_60%),linear-gradient(to_right,hsl(355,76%,71%),hsl(356,86%,83%))]" />
+        </div>
 
+        <div className="relative z-10 h-full w-full">
+          {gameState === 0
+            ? <MainMenu /> : gameState === 3
+            ? <HowToPlay /> : gameState === 5
+            ? <LevelSelect /> : <InGame />
+          }
+        </div>
       </main>
     </TurnContext.Provider>
   );

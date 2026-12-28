@@ -1,7 +1,8 @@
+import { useCallback, useMemo } from "react";
 import type { CrabObject } from "../types/types";
 import { getAvailableSquares } from "../game/moves";
 
-interface Move {
+export interface Move {
     crabId: string;
     fromX: number;
     fromY: number;
@@ -505,43 +506,28 @@ export class CrabMinimaxAI {
 
 // Hook para usar a IA no componente Board
 export const useAIPlayer = () => {
-    const ai = new CrabMinimaxAI();
-    
-    const makeAIMove = (
-        crabs: CrabObject[], 
-        aiPlayer: number, 
-        setCrabs: (updater: (prevCrabs: CrabObject[]) => CrabObject[]) => void,
-        togglePlayer: () => void,
-        maxDepth: number,
-        setIsAIThinking?: (isThinking: boolean) => void
+    const ai = useMemo(() => new CrabMinimaxAI(), []);
+
+    /**
+     * Agenda o lance da CPU após um pequeno delay de "pensamento" e devolve
+     * a função que o cancela. Use o retorno como cleanup do efeito: se o
+     * tabuleiro, o jogador ou a partida mudarem antes do delay, o lance
+     * calculado para o estado antigo é descartado.
+     */
+    const scheduleAIMove = useCallback((
+        crabs: CrabObject[],
+        aiPlayer: number,
+        level: number,
+        applyMove: (move: Move) => void,
+        delay = 800,
     ) => {
-        // Marca que a IA está "pensando" para evitar múltiplas jogadas
-        if (setIsAIThinking) setIsAIThinking(true);
-        
-        // Adiciona um pequeno delay para simular "pensamento" da IA
-        setTimeout(() => {
-            const bestMove = ai.getBestMove(crabs, aiPlayer, maxDepth);
-            
-            if (bestMove) {
-                // Aplica o movimento da IA
-                setCrabs((prevCrabs: CrabObject[]) => 
-                    prevCrabs.map(crab => 
-                        crab.id === bestMove.crabId 
-                            ? { ...crab, x: bestMove.toX, y: bestMove.toY, active: false }
-                            : crab
-                    )
-                );
-                
-                // Muda para o próximo jogador após o movimento
-                setTimeout(() => {
-                    togglePlayer();
-                    if (setIsAIThinking) setIsAIThinking(false);
-                }, 100);
-            } else {
-                if (setIsAIThinking) setIsAIThinking(false);
-            }
-        }, 800);
-    };
-    
-    return { makeAIMove };
+        const timeout = window.setTimeout(() => {
+            const bestMove = ai.getBestMove(crabs, aiPlayer, level);
+            if (bestMove) applyMove(bestMove);
+        }, delay);
+
+        return () => window.clearTimeout(timeout);
+    }, [ai]);
+
+    return { scheduleAIMove };
 };

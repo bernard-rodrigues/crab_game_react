@@ -5,19 +5,20 @@ interface MenuButtonProps {
     gameState: number
     title: string
     isModal: boolean
+    variant?: "paper" | "ink"
 }
 
-export const MenuButton = (props: MenuButtonProps) => {
+export const MenuButton = ({ variant = "paper", ...props }: MenuButtonProps) => {
     const { handleGameStateChange } = useContext(TurnContext);
 
     return (
-        <button 
+        <button
+            type="button"
             className={`
-                font-ribeye
-                text-main-text border-main-text px-3 py-1 border-2 bg-linear-to-br from-slate-100 to-slate-50 shadow-xl
-                hover:bg-linear-to-br hover:from-slate-200 hover:to-slate-100 hover:cursor-pointer transition-colors duration-150
-                ${props.isModal ? "mt-5" : "text-3xl md:text-5xl lg:text-4xl"}
-                select-none
+                btn ${variant === "ink" ? "btn-ink" : "btn-paper"}
+                ${props.isModal
+                    ? "px-6 text-base"
+                    : "w-full px-8 py-3.5 text-lg md:text-xl"}
             `}
             onClick={() => handleGameStateChange(props.gameState)}
         >

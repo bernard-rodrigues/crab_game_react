@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react"
-import type { PointerEvent as ReactPointerEvent } from "react"
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react"
 import { Crab } from "./Crab"
 import { crabsStart, levels, messages } from "../constants/constants";
 import type { CrabObject } from "../types/types";
@@ -33,7 +33,6 @@ export const Board = () => {
         handleGameStateChange, 
         handleIsAIMode,
         reset,
-        handleReset
     } = useContext(TurnContext);
     const [currentMessage, setCurrentMessage] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
@@ -49,22 +48,23 @@ export const Board = () => {
     const isGameOver = winningLine.length > 0;
     const isHumanTurn = !(isAIMode && currentPlayer === aiPlayer) && !isGameOver;
 
-    const { makeAIMove } = useAIPlayer();
-    
-    const [isAIThinking, setIsAIThinking] = useState(false);
-    
+    const { scheduleAIMove } = useAIPlayer();
+
+    // O cleanup cancela o lance pendente sempre que o tabuleiro, o jogador
+    // ou a partida mudam (reset, novo jogo, saída), então um lance pensado
+    // para um estado antigo nunca é aplicado.
     useEffect(() => {
-        if (isAIMode && currentPlayer === aiPlayer && gameState === 2 && !isAIThinking && !checkWinner()) {
-            makeAIMove(
-                crabs, 
-                aiPlayer, 
-                setCrabs, 
-                togglePlayer, 
-                aiLevel, 
-                setIsAIThinking
-            );
-        }
-    }, [gameState, isAIMode, crabs, currentPlayer]);
+        if (!isAIMode || gameState !== 2 || currentPlayer !== aiPlayer || checkWinner()) return;
+
+        return scheduleAIMove(crabs, aiPlayer, aiLevel, move => {
+            setCrabs(prevCrabs => prevCrabs.map(crab =>
+                crab.id === move.crabId
+                    ? { ...crab, x: move.toX, y: move.toY, active: false }
+                    : crab
+            ));
+            togglePlayer();
+        });
+    }, [gameState, isAIMode, crabs, currentPlayer, aiLevel]);
     
     useEffect(() => {
         const result = findWinningLine();
@@ -100,7 +100,6 @@ export const Board = () => {
             handleModalClose();
             handleIsAIMode(gameState === 2);
             setCrabs(crabsStart);
-            handleReset(false);
         }
     }, [gameState, reset]);
 
@@ -329,22 +328,27 @@ export const Board = () => {
     };
     
     return(
-        <div 
-            id="board" 
+        <div
             className="
-                w-[95%] md:w-3/4 lg:w-auto lg:h-[80%] aspect-square 
-                absolute left-1/2 top-1/2 -translate-x-1/2
-                grid grid-cols-6 grid-rows-6
-                border-2 border-main-text shadow-2xl touch-none select-none
-                animate-appear-from-up-to-center duration-500 ease-in-out
+                board-frame aspect-square
+                absolute left-1/2 top-[57%] md:top-[55%] lg:top-1/2 -translate-x-1/2
+                w-[min(94vw,66dvh)] md:w-[min(80vw,68dvh)] lg:w-[min(80dvh,56vw)]
+                touch-none select-none animate-appear-from-up-to-center
             "
+            style={{
+                "--hint-color": currentPlayer === 1 ? "var(--color-crab-blue)" : "var(--color-crab-red)",
+            } as CSSProperties}
+        >
+        <div
+            id="board"
+            className="board-grid grid grid-cols-6 grid-rows-6 w-full h-full"
         >
             {[...Array(36)].map((_, squareId) => (
-                <Square 
+                <Square
                     key={squareId}
                     squareId={squareId}
                     moveCrabFunction={moveCrab}
-                    checkAvailabilityFunction={checkAvailability}
+                    isAvailable={checkAvailability(squareId)}
                     isSwipeTarget={
                         swipeTarget?.x === squareId % 6 &&
                         swipeTarget?.y === Math.floor(squareId / 6)
@@ -378,6 +382,7 @@ export const Board = () => {
                 message={currentMessage} 
                 closeModalFunction={handleModalClose}
             />
-        </div>   
+        </div>
+        </div>
     );
 };
