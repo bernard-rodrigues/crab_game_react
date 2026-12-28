@@ -16,6 +16,11 @@
     --color-crab-red: hsl(354, 74%, 56%);
     --color-gold: hsl(43, 100%, 56%);
 
+    /* Screen halves: flat tints of each player's own color on paper, so the
+       background matches the flat pieces instead of competing with them. */
+    --color-field-blue: color-mix(in oklab, var(--color-crab-blue) 42%, var(--color-paper));
+    --color-field-red: color-mix(in oklab, var(--color-crab-red) 42%, var(--color-paper));
+
     --font-display: "Ribeye", Georgia, serif;
     --font-body: "Figtree", system-ui, sans-serif;
 

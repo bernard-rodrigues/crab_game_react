@@ -83,8 +83,8 @@ export const App = () => {
             })`,
           }}
         >
-          <div className="h-full w-screen bg-[radial-gradient(120%_80%_at_30%_0%,hsl(205,100%,90%),transparent_60%),linear-gradient(to_right,hsl(207,92%,82%),hsl(211,84%,70%))]" />
-          <div className="h-full w-screen bg-[radial-gradient(120%_80%_at_70%_0%,hsl(10,100%,92%),transparent_60%),linear-gradient(to_right,hsl(355,76%,71%),hsl(356,86%,83%))]" />
+          <div className="h-full w-screen bg-field-blue" />
+          <div className="h-full w-screen bg-field-red" />
         </div>
 
         <div className="relative z-10 h-full w-full">
